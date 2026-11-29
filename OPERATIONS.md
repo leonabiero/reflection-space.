@@ -39,6 +39,18 @@ etc.) has a safe built-in default and only needs to be touched if a
 specific, observed problem calls for it — see the comments directly
 above each one in `config.py`.
 
+**Added 29 November 2026 (Batch 2), all optional with safe defaults:**
+- AI time limits:
+  - `CLAUDE_LENS_TIME_BUDGET_SECONDS` (90)
+  - `CLAUDE_REPORT_TIMEOUT_SECONDS` (120)
+  - `CLAUDE_REPORT_TIME_BUDGET_SECONDS` (150)
+  - `CLAUDE_RETRY_MIN_TRY_SECONDS` (10)
+- How often expired texts are cleared: `RETENTION_CLEANUP_INTERVAL_HOURS`
+  (24).
+
+Leave them unset unless a measured problem calls for a change. See
+`SERVICE_USAGE_MONITORING.md`, "Faster first results (Batch 2)".
+
 See `SERVICE_USAGE_MONITORING.md` for how the System Administration
 page's "Service Usage & Costs" panel works, including how to update
 provider pricing when Anthropic or Google change their rates.

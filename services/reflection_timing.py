@@ -54,13 +54,21 @@ ADMIN_ROLE = "System Administrator"
 # The fixed list of steps, in the order the admin section shows them.
 LENS_STEP_PREFIX = "lens_"
 LENS_STEPS = tuple(LENS_STEP_PREFIX + key for key in COMPANION_KEYS)
+# 29 November 2026 (Batch 2): "page_sign_in", "capacity_wait",
+# "first_results_visible" and "report_visible" added. Since Batch 2 the
+# lenses, the saving steps and the report run in a background job
+# (rdi/reflection_job.py); their times are recorded there, into the same
+# thread-safe Stopwatch.
 STEPS = (
     "page_start",
+    "page_sign_in",
     "anonymise",
     "limit_check",
     "request_guard",
+    "capacity_wait",
     *LENS_STEPS,
     "lenses_total",
+    "first_results_visible",
     "analysis_report",
     "save_guard_release",
     "save_reflection_log",
@@ -68,6 +76,7 @@ STEPS = (
     "save_cleanup",
     "save_steps",
     "results_drawn",
+    "report_visible",
     "total",
 )
 _STEP_SET = frozenset(STEPS)

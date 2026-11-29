@@ -20,11 +20,16 @@ decides what happens if it fails:
   - Two attempts. If both fail, the reflection is still shown with all its
     lens cards; the page shows a short notice and a Retry button. The
     failure is logged once (no case text in the log).
+  - (29 November 2026, Batch 2) Each attempt may take at most 120 s and
+    both together at most 150 s; an error that can never succeed is not
+    retried (services/ai_retry.py). Since Batch 2 the report is written in
+    the background after the cards are shown (rdi/reflection_job.py).
 
 Like the lenses' results, the report is shown and then forgotten: it is
 never saved.
 """
 
+import time
 import traceback
 
 from services.evidence import verify_quotes, clean_type, EVIDENCE_TYPES
@@ -116,21 +121,50 @@ def validate_report(obj, safe_text):
 def generate_report(safe_text, findings, lang="Español", labels=None, attempts=MAX_ATTEMPTS):
     """Make the report. Returns {"report": dict} or {"error": str,
     "root_cause_detail": dict}. Never raises; never logs (the caller logs
-    once)."""
-    from services.reflection_service import generate_analysis_report
+    once).
+
+    29 November 2026 (Batch 2) -- one clear retry policy
+    (services/ai_retry.py): each try may take at most
+    config.CLAUDE_REPORT_TIMEOUT_SECONDS (120 s) and all tries together at
+    most config.CLAUDE_REPORT_TIME_BUDGET_SECONDS (150 s). Before a retry
+    the app waits as Anthropic asks ("retry-after") or for a short growing
+    pause; an error that can never succeed (for example an invalid request)
+    is not retried. The number of tries is unchanged (MAX_ATTEMPTS, or 1
+    for the practitioner's Retry button)."""
+    from services.reflection_service import generate_analysis_report, call_time_limit
+    from services import ai_retry
+    from config import CLAUDE_REPORT_TIMEOUT_SECONDS, CLAUDE_REPORT_TIME_BUDGET_SECONDS
     lens_text = build_lens_results_text(findings, labels)
     last = {"error": "Analysis report could not be generated", "raw": "", "traceback": None}
-    for _ in range(max(1, attempts)):
+    total = max(1, attempts)
+    deadline = time.monotonic() + CLAUDE_REPORT_TIME_BUDGET_SECONDS
+    for attempt in range(1, total + 1):
+        remaining = deadline - time.monotonic()
+        if attempt > 1 and remaining < ai_retry.MIN_TRY_SECONDS:
+            break
         try:
-            answer = generate_analysis_report(safe_text, lens_text, lang)
+            with call_time_limit(ai_retry.try_time_limit(CLAUDE_REPORT_TIMEOUT_SECONDS, remaining)):
+                answer = generate_analysis_report(safe_text, lens_text, lang)
         except Exception as exc:
             last = {"error": "API call failed", "raw": str(exc), "traceback": traceback.format_exc()}
+            if attempt >= total:
+                break
+            wait = ai_retry.wait_after_error(exc, attempt, deadline - time.monotonic())
+            if wait is None:
+                break
+            time.sleep(wait)
             continue
         report = validate_report(answer, safe_text)
         if report is not None:
             return {"report": report}
         last = {"error": (answer or {}).get("error", "Report reply was not usable"),
                 "raw": "", "traceback": None}
+        if attempt >= total:
+            break
+        wait = ai_retry.wait_after_bad_reply(attempt, deadline - time.monotonic())
+        if wait is None:
+            break
+        time.sleep(wait)
     return last
 
 

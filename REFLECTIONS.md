@@ -1,5 +1,35 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## 29 November 2026 update — cards first, report after (Batch 2)
+
+After **Reflect**, the 8 cards now appear as soon as the lenses finish
+(about 7 s instead of 18 s). The analysis report follows underneath with
+its own "Preparing the analysis report…" message. The work runs in a
+background job (`rdi/reflection_job.py`), so a click can never lose, stop
+or double-pay it.
+
+**What is saved does not change:**
+- the same reflection log;
+- the same reflection record, with the original text and its fingerprint
+  (the duplicate-text check works as before);
+- the same double-click guard;
+- the analysis report is still never saved;
+- Pattern Review data does not change.
+
+**What does change:**
+- **When the save happens.** It now runs right after the lenses, at the
+  same time as the report (before, it ran after the report). If the person
+  leaves before the report is finished, the reflection is still saved.
+- **If the reflection log cannot be written** (approved improvement), the
+  problem is recorded for the administrator and the reflection record is
+  still saved.
+- **The 15-month clean-up of saved texts** runs at most once a day instead
+  of after every reflection. The rule itself is unchanged: an expired text
+  is never shown or read, and it is cleared within a day.
+
+The only text sent to the AI is still the anonymised text. See
+`SERVICE_USAGE_MONITORING.md`, "Faster first results (Batch 2)".
+
 ## 27 November 2026 update — Reflect step timings
 
 To find out why Reflect feels slow, each reflection now also saves **how

@@ -216,6 +216,33 @@ def _check_health(raw_conn):
     return healthy, health_ms, False
 
 
+def _mark_verified_if_clean(raw_conn):
+    """29 November 2026 (Batch 2): a connection handed back after its work
+    finished CLEANLY (still open, no transaction left open, no error) has
+    just proved it is alive, so it counts as freshly checked. Before, only
+    an explicit health check counted, so a connection used a moment ago
+    was checked again (about 350 ms) once its last CHECK was 30 s old --
+    several times within one save.
+
+    Protection against stale connections stays as strong as before:
+      - a connection idle for more than DB_POOL_HEALTH_RECHECK_SECONDS is
+        still checked before its next use (Neon closes idle connections);
+      - a connection handed back with an open or failed transaction, or
+        already closed, is NOT marked, so it is checked as before.
+    Never raises."""
+    try:
+        if getattr(raw_conn, "closed", 1):
+            return False
+        status = raw_conn.info.transaction_status
+        if status != psycopg2.extensions.TRANSACTION_STATUS_IDLE:
+            return False
+        with _last_verified_lock:
+            _last_verified_at[id(raw_conn)] = time.monotonic()
+        return True
+    except Exception:
+        return False
+
+
 def _discard_connection(pool, raw_conn):
     """Discard an unhealthy physical connection."""
     with _last_verified_lock:
@@ -603,6 +630,9 @@ class _PooledConnection:
 
         except Exception:
             pass
+
+        # Batch 2: cleanly finished work counts as a fresh health check.
+        _mark_verified_if_clean(conn)
 
         try:
             _return_to_pool(

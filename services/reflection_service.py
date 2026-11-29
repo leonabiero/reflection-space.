@@ -1,11 +1,13 @@
 import anthropic
 import json
 import re
+import threading
 import time
 import traceback
+from contextlib import contextmanager
 from config import (
     ANTHROPIC_API_KEY, SIMULATE_RATE_LIMIT_ERROR, CLAUDE_REQUEST_TIMEOUT_SECONDS,
-    REQUEST_DEDUP_TTL_MINUTES,
+    REQUEST_DEDUP_TTL_MINUTES, CLAUDE_REPORT_TIMEOUT_SECONDS,
 )
 from services.anonymizer import anonymize, labels_note
 from services.error_log import log_error
@@ -61,6 +63,40 @@ def _record_claude_usage(operation, started_at, message=None, success=True,
 # call made through this client (generate_reflection(),
 # generate_companion_reflection(), continue_companion_conversation()).
 client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY, timeout=CLAUDE_REQUEST_TIMEOUT_SECONDS)
+
+# ---------------------------------------------------------------------
+# Lens and report calls: no hidden retries (29 November 2026, Batch 2)
+# ---------------------------------------------------------------------
+# The client above keeps the Anthropic library's own automatic retries
+# (up to 2 more calls inside every call) for the chat. For the lens and
+# analysis-report calls those hidden retries are switched OFF: the app
+# retries itself, with one clear policy and a total time budget
+# (rdi/orchestrator.py, services/analysis_report.py, services/ai_retry.py).
+# Before, one stuck lens could make up to 3 x 3 = 9 calls.
+#
+# The time limit of one try is set by the caller with call_time_limit()
+# (per thread, so the eight lenses running at once each keep their own),
+# without changing the functions' arguments.
+_call_limits = threading.local()
+
+
+@contextmanager
+def call_time_limit(seconds):
+    """Inside this block, a lens or report call made by THIS thread may
+    take at most `seconds`. Without it, the default limit is used."""
+    previous = getattr(_call_limits, "seconds", None)
+    _call_limits.seconds = seconds
+    try:
+        yield
+    finally:
+        _call_limits.seconds = previous
+
+
+def _retry_free_client(default_seconds):
+    """The shared client with the library's automatic retries switched
+    off and this try's time limit (call_time_limit(), or the default)."""
+    seconds = getattr(_call_limits, "seconds", None) or default_seconds
+    return client.with_options(max_retries=0, timeout=seconds)
 
 LANG_INSTRUCTIONS = {
     "Español": "Responde completamente en español.",
@@ -216,7 +252,9 @@ COMPANION_MODEL = "claude-sonnet-5-5"
 
 
 def _call_companion_model(full_system_prompt, safe_text):
-    return client.messages.create(
+    # 29 November 2026 (Batch 2): no hidden library retries; the time limit
+    # of this try comes from call_time_limit() (default: 60 s).
+    return _retry_free_client(CLAUDE_REQUEST_TIMEOUT_SECONDS).messages.create(
         model=COMPANION_MODEL,
         # PI-003 root-cause fix (production incident, see rdi/orchestrator.py
         # and services/issue_fingerprint.py's "Invalid Model Response" rule):
@@ -594,7 +632,10 @@ def generate_analysis_report(safe_text: str, lens_results_text: str, lang: str =
     system = build_analysis_report_prompt() + "\n\n" + labels_note(lang) + "\n\n" + lang_instruction
     started = time.monotonic()
     try:
-        message = client.messages.create(
+        # 29 November 2026 (Batch 2): no hidden library retries, and a time
+        # limit that fits the 6,000-token reply room (default 120 s; see
+        # config.CLAUDE_REPORT_TIMEOUT_SECONDS).
+        message = _retry_free_client(CLAUDE_REPORT_TIMEOUT_SECONDS).messages.create(
             model=COMPANION_MODEL,
             max_tokens=ANALYSIS_REPORT_MAX_TOKENS,
             system=system,

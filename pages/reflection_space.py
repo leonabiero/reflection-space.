@@ -36,6 +36,7 @@ from services.error_log import error_boundary, render_application_error_screen, 
 from rdi.conversation_builder import build_conversation
 from rdi.reflection_context import ReflectionContext
 from rdi.reflection_session import ReflectionSession
+from rdi.reflection_job import ReflectionJob, progress_line
 from rdi.companions import COMPANIONS
 from services.reflection_timing import Stopwatch
 
@@ -80,7 +81,12 @@ from services.reflection_timing import Stopwatch
 # =====================================================================
 
 T = init_language()
+# 29 November 2026 (Batch 2): how long the sign-in check (including the
+# "still active" mark in the database) takes on this run, so the Reflect
+# timings show it as its own step ("page_sign_in").
+_SIGN_IN_STARTED = time.monotonic()
 user_name, user_role = init_identity(T)
+_SIGN_IN_MS = (time.monotonic() - _SIGN_IN_STARTED) * 1000
 require_work_mode(T, "Practitioner")
 render_nav(T, page_name="reflection_space")
 render_identity_footer(T)
@@ -135,20 +141,64 @@ with error_boundary(
     # Batch 1 measurement (27 November 2026): the Stopwatch of the
     # reflection just made, kept until the results have been drawn.
     TIMING_KEY = "_rs_reflection_timing"
+    # Batch 2 (29 November 2026): how often the self-refreshing parts of
+    # the screen look at the background job again. These refreshes run
+    # ONLY those parts (Streamlit "fragments"), never the whole page: no
+    # sign-in check, no menu, no database call (see tests/
+    # test_live_area_refresh.py).
+    PROGRESS_REFRESH_SECONDS = 1
+    REPORT_REFRESH_SECONDS = 2
 
     def _finish_timing():
-        """Record the last two steps and save the timings, once. Times and
-        a reflection code only (services/reflection_timing.py). Never
+        """At the end of drawing the results: the first time, record
+        "first results visible" (from Reflect being handled until the 8
+        cards were drawn) and "drawing the results"; then, once the report
+        is no longer pending, the last steps and the save. Times and a
+        reflection code only (services/reflection_timing.py). Never
         breaks the page."""
         try:
-            timer = st.session_state.pop(TIMING_KEY, None)
+            timer = st.session_state.get(TIMING_KEY)
             if timer is None:
                 return
-            timer.record_since("results_drawn", _PAGE_STARTED)
+            if not timer.marks.get("drawn"):
+                timer.marks["drawn"] = True
+                timer.record_since("results_drawn", _PAGE_STARTED)
+                clicked = timer.marks.get("click")
+                if clicked is not None:
+                    timer.record_since("first_results_visible", clicked)
+            _record_report_timing()
+        except Exception:
+            pass
+
+    def _record_report_timing():
+        """Once the report has arrived (or failed), record "report visible"
+        and "total" and save the timings, once. Called from the
+        self-refreshing report area too. Never breaks the page."""
+        try:
+            timer = st.session_state.get(TIMING_KEY)
+            if timer is None or not timer.marks.get("drawn"):
+                return
+            session = ReflectionSession.get_active()
+            has_error = session is not None and session.has_error()
+            if session is not None and not has_error and session.report_pending():
+                return
+            st.session_state.pop(TIMING_KEY, None)
             clicked = timer.marks.get("click")
             if clicked is not None:
-                timer.record_since("total", clicked)
+                if session is not None and not has_error:
+                    timer.record("report_visible", (time.monotonic() - clicked) * 1000)
+                timer.record("total", (time.monotonic() - clicked) * 1000)
             timer.save()
+        except Exception:
+            pass
+
+    def _save_timing_now():
+        """Leaving before the report arrived (Finish, start again): save
+        whatever was measured. Never breaks the page."""
+        try:
+            timer = st.session_state.pop(TIMING_KEY, None)
+            if timer is not None:
+                timer.save()
         except Exception:
             pass
 
@@ -213,7 +263,13 @@ with error_boundary(
         """Forget everything about the current reflection -- including the
         case text -- and present an empty "Your case" form with a new
         reflection code."""
+        _save_timing_now()
         _clear_all()
+        # Batch 2: forget the background job too. If it is still writing
+        # the report, it finishes once on its own and its result is simply
+        # dropped -- it is never started or paid again. The save never
+        # depended on the screen.
+        ReflectionJob.clear()
         st.session_state.pop(NEW_CODE_KEY, None)
         st.session_state.pop(PREFILL_KEY, None)
         st.session_state[FORM_NONCE_KEY] = st.session_state.get(FORM_NONCE_KEY, 0) + 1
@@ -564,6 +620,13 @@ with error_boundary(
         never saved. A reflection opened before this version simply has
         no report."""
         st.subheader(T["ar_header"])
+        # Batch 2 (29 November 2026): the cards are already on screen; the
+        # report is still being written in the background.
+        if session.report_pending():
+            with st.container(border=True):
+                st.markdown(f"⏳ {T['rs_report_preparing']}")
+                st.caption(T["rs_report_preparing_help"])
+            return
         report = getattr(session, "analysis_report", None)
         agreed_by_trigger, agreed_report = _agreed(session)
         if report:
@@ -622,8 +685,14 @@ with error_boundary(
             st.info(T["ar_failed_notice"])
             if getattr(session, "can_retry_analysis_report", lambda: False)():
                 if st.button(T["ar_retry_button"], key="rs_ar_retry"):
-                    with st.spinner(T["workspace_ai_thinking"]):
-                        session.retry_analysis_report()
+                    # Batch 2: the one retry runs in the background job, so
+                    # a click can never interrupt it or start it twice. A
+                    # reflection made before this version retries as before.
+                    if getattr(session, "job", None) is not None:
+                        session.start_report_retry()
+                    else:
+                        with st.spinner(T["workspace_ai_thinking"]):
+                            session.retry_analysis_report()
                     session.save()
                     st.rerun()
         else:
@@ -678,6 +747,82 @@ with error_boundary(
     # =====================================================================
     active_session = ReflectionSession.get_active()
 
+    # -----------------------------------------------------------------
+    # Batch 2 (29 November 2026): the background job of a reflection that
+    # has just been started (rdi/reflection_job.py).
+    #   - lenses still running -> the live progress panel;
+    #   - lenses finished      -> build the reflection from them (in this
+    #                             page run) and show the cards at once;
+    #   - job crashed          -> the numbered "Something went wrong" screen.
+    # -----------------------------------------------------------------
+    def _session_from_job(job, snapshot):
+        crash = snapshot.get("crash")
+        if crash is not None:
+            error_id, issue_id = log_error(
+                page="reflection_space (generate reflection)",
+                error_type="ReflectionJobFailed",
+                message=(
+                    f"The background reflection job raised {crash.get('error_type')}. "
+                    "The double-click guard was released so the person can try again."
+                ),
+                traceback_text=crash.get("traceback"),
+                user_name=user_name,
+                user_role=user_role,
+                context={"case_ref": job.case_ref},
+            )
+            result = {"error": "Failed to generate reflection", "raw": "",
+                      "issue_id": issue_id, "error_id": error_id, "friendly_message": None}
+        else:
+            result = snapshot["result"]
+        session = ReflectionSession(
+            result,
+            reflected_drafts=[],
+            case_ref=job.case_ref,
+            context_summary="",
+            case_text=job.case_text,
+            reflection_lang=job.reflection_lang,
+        )
+        session.people = job.people
+        if crash is None:
+            session.attach_job(job)
+        session.save()
+        ReflectionJob.clear()
+        # A brand-new workspace always opens with every card closed and no
+        # leftover input or error state.
+        _reset_ephemeral_widget_state([
+            "workspace_open_", "convo_input_", "convo_error_",
+            "rs_info_show_",
+        ])
+        return session
+
+    def _render_progress_panel():
+        """The live progress panel. Runs on its own every second (a
+        Streamlit fragment): it only reads the job's memory -- no
+        database call, no sign-in check, no menu."""
+        job = ReflectionJob.get_active()
+        if job is None:
+            st.rerun()
+            return
+        snapshot = job.snapshot()
+        if snapshot.get("result") is not None or snapshot.get("crash") is not None:
+            # The lenses are done: redraw the whole page with the cards.
+            st.rerun()
+            return
+        st.markdown(progress_line(snapshot, T))
+        total = max(1, int(snapshot.get("lenses_total") or 1))
+        st.progress(min(1.0, (snapshot.get("lenses_done") or 0) / total))
+        st.caption(T["rs_progress_help"])
+
+    active_job = ReflectionJob.get_active()
+    if active_session is None and active_job is not None:
+        job_snapshot = active_job.snapshot()
+        if job_snapshot.get("result") is not None or job_snapshot.get("crash") is not None:
+            active_session = _session_from_job(active_job, job_snapshot)
+        else:
+            st.title(T["nav_reflection"])
+            st.fragment(run_every=PROGRESS_REFRESH_SECONDS)(_render_progress_panel)()
+            st.stop()
+
     # A context left over from the retired "earlier reflections" step
     # (e.g. someone mid-way when this version was deployed): bring the
     # text back into the form so nothing has to be retyped.
@@ -691,8 +836,35 @@ with error_boundary(
     # ---------------------------------------------------------------------
     # Results -- Professional reflection (the workspace)
     # ---------------------------------------------------------------------
+    def _apply_save_outcome(session, outcome):
+        """What the background save found (Batch 2): saved, already saved
+        (same text), or not saved. Applied once, in this page run."""
+        if outcome.get("save_failed"):
+            session.findings_save_failed = True
+            return
+        saved = outcome.get("saved")
+        if saved is None:
+            return
+        if saved.get("duplicate"):
+            session.duplicate_not_saved = True
+        else:
+            session.attach_saved_findings(
+                saved["run_id"], saved["finding_ids"], user_name,
+            )
+
+    def _sync_session(session):
+        """Pick up what the background job has finished (memory only)."""
+        try:
+            outcome = session.sync_with_job()
+        except Exception:
+            outcome = None
+        if outcome is not None:
+            _apply_save_outcome(session, outcome)
+            session.save()
+
     if active_session is not None:
         session = active_session
+        _sync_session(session)
 
         st.title(T["nav_reflection"])
 
@@ -737,12 +909,12 @@ with error_boundary(
             st.caption(T["rs_duplicate_not_saved_note"])
 
         # Optional feedback (November 2026, product owner's decision): a
-        # small "Rate" button in the top-right corner. It opens a pop-up
-        # with the rating and an optional comment. It is never required
-        # and nothing else on the screen depends on it.
-        _, feedback_corner = st.columns([4, 1])
-        with feedback_corner:
-            _render_feedback_popover(session)
+        # small "Rate" button that opens a pop-up with the rating and an
+        # optional comment. It is never required and nothing else on the
+        # screen depends on it. Since 29 November 2026 (Batch 2, product
+        # owner's decision) it sits at the bottom of the report area, just
+        # above "Finish reflection", and only appears once the analysis
+        # report has arrived or has failed -- see _render_live_area().
 
         # Simpler screen (November 2026): the reflection code, the
         # language, the anonymised text and the case text are folded into
@@ -883,27 +1055,59 @@ with error_boundary(
         # (with the optional download underneath it), then the text with
         # the quotes highlighted.
         st.divider()
-        _render_analysis_report(session)
-        _render_highlighted_text(session)
 
-        st.divider()
+        def _render_live_area():
+            """The report, the highlighted text, Rate and Finish.
 
-        # Finishing is ONE click (November 2026, product owner's
-        # decision): there is no feedback step any more. Rating the
-        # reflection is optional and lives in the small "Rate" button in
-        # the top-right corner of this screen; nothing depends on it.
-        st.subheader(T["rs_finish_header"])
-        if session.run_id:
-            st.caption(T["rs_finish_caption"].format(code=session.case_ref))
-        elif duplicate_not_saved:
-            st.caption(T["rs_finish_caption_duplicate"])
+            Batch 2 (29 November 2026): while the report (or the save) is
+            still being worked on in the background, this part of the
+            screen -- and only this part -- refreshes on its own every
+            REPORT_REFRESH_SECONDS (a Streamlit fragment). Those refreshes
+            only read the background job's memory: no database call, no
+            sign-in check, no menu. The cards above, and anything being
+            typed there, are not touched."""
+            session = ReflectionSession.get_active()
+            if session is None:
+                return
+            _sync_session(session)
+            report_pending = session.report_pending()
+
+            _render_analysis_report(session)
+            _render_highlighted_text(session)
+
+            st.divider()
+
+            # Finishing is ONE click (November 2026, product owner's
+            # decision): there is no feedback step any more. Rating the
+            # reflection is optional; nothing depends on it.
+            st.subheader(T["rs_finish_header"])
+            if session.run_id:
+                st.caption(T["rs_finish_caption"].format(code=session.case_ref))
+            elif getattr(session, "duplicate_not_saved", False):
+                st.caption(T["rs_finish_caption_duplicate"])
+            elif getattr(session, "save_pending", False):
+                st.caption(T["rs_finish_caption_saving"])
+            else:
+                st.caption(T["rs_finish_caption_unsaved"])
+            if report_pending:
+                # Rate appears once the report has arrived or failed
+                # (product owner's decision, 29 November 2026).
+                st.caption(T["rs_finish_report_pending_note"])
+            else:
+                _render_feedback_popover(session)
+            if st.button(T["rs_finish_button"], type="primary", key="rs_finish_btn"):
+                _start_fresh(flash=T["rs_finished_success"])
+                st.rerun()
+
+            # The report has arrived (or failed): its timing steps.
+            _record_report_timing()
+
+        if session.report_pending() or getattr(session, "save_pending", False):
+            st.fragment(run_every=REPORT_REFRESH_SECONDS)(_render_live_area)()
         else:
-            st.caption(T["rs_finish_caption_unsaved"])
-        if st.button(T["rs_finish_button"], type="primary", key="rs_finish_btn"):
-            _start_fresh(flash=T["rs_finished_success"])
-            st.rerun()
+            _render_live_area()
 
-        # The results have been drawn: record the last timing steps.
+        # The results have been drawn: record the timing steps.
         _finish_timing()
         st.stop()
 
@@ -1133,50 +1337,80 @@ with error_boundary(
                         f"| lang={reflect_lang!r} | chars={len(safe_text)}"
                     )
 
-                    reflection_succeeded = False
-                    try:
-                        with st.spinner(T["rs_preparing_status"]):
-                            # Only the ANONYMISED text goes in. (The
-                            # orchestrator anonymises again; that is
-                            # harmless because anonymize() is idempotent.)
-                            result = run_reflection(safe_text, reflect_lang, context_description="",
-                                                    people=people, timer=timer)
-                        reflection_succeeded = True
-                    finally:
+                    # -----------------------------------------------------
+                    # Batch 2 (29 November 2026): the eight lenses, the
+                    # save and the analysis report now run in a BACKGROUND
+                    # JOB (rdi/reflection_job.py), started once, here. The
+                    # page then only displays what the job has finished:
+                    # the cards as soon as the lenses are done, the report
+                    # when it arrives. A click restarts the page, never the
+                    # job, so nothing can be lost, stopped half-way or paid
+                    # twice because of a click.
+                    #
+                    # _save_after_lenses runs IN THE JOB'S THREAD, right
+                    # after the lenses (at the same time as the report). It
+                    # saves exactly what was saved before Batch 2 -- the
+                    # report has never been saved -- and must never touch
+                    # the screen (no st.* calls).
+                    # -----------------------------------------------------
+                    def _run_lenses(progress):
+                        # Only the ANONYMISED text goes in. (The
+                        # orchestrator anonymises again; that is harmless
+                        # because anonymize() is idempotent.) The report is
+                        # written afterwards by the job (defer_report).
+                        result = run_reflection(safe_text, reflect_lang, context_description="",
+                                                people=people, timer=timer,
+                                                progress=progress, defer_report=True)
+                        return result
+
+                    def _save_after_lenses(result):
+                        outcome = {}
                         save_started = time.monotonic()
-                        # A failed/aborted attempt must not block a retry.
+                        # The lenses returned normally: mark the
+                        # double-click guard done (as before Batch 2).
                         with timer.step("save_guard_release"):
-                            if reflection_succeeded:
-                                request_dedup.complete(reflection_request_id)
-                            else:
-                                request_dedup.release(reflection_request_id)
+                            request_dedup.complete(reflection_request_id)
+                        if "error" in result:
+                            return outcome
 
-                    st.session_state[GENERATING_KEY] = False
+                        # Approved improvement (29 November 2026): if the
+                        # reflection log cannot be written, the problem is
+                        # recorded for the administrator (no case text),
+                        # and the reflection is still saved and shown.
+                        try:
+                            with timer.step("save_reflection_log"):
+                                log_reflection(reflection_code, result["raw"], user_name, user_role)
+                        except Exception as exc:
+                            outcome["log_failed"] = True
+                            log_error(
+                                page="reflection_space (reflection log)",
+                                error_type="ReflectionLogFailed",
+                                message=(
+                                    f"Writing the reflection log raised {type(exc).__name__}. "
+                                    "The reflection record was still saved and the cards "
+                                    "stayed on screen."
+                                ),
+                                traceback_text=None,
+                                traceback_unavailable_reason=(
+                                    "Not recorded: the log entry is written from the "
+                                    "reflection's results, so no traceback is kept."
+                                ),
+                                user_name=user_name,
+                                user_role=user_role,
+                                context={"case_ref": reflection_code},
+                                severity="warning",
+                            )
 
-                    if "error" not in result:
-                        with timer.step("save_reflection_log"):
-                            log_reflection(reflection_code, result["raw"], user_name, user_role)
-
-                    session = ReflectionSession(
-                        result,
-                        reflected_drafts=[],
-                        case_ref=reflection_code,
-                        context_summary="",
-                        case_text=material,
-                        reflection_lang=reflect_lang,
-                    )
-                    session.people = people
-
-                    # Save the reflection record, identified by the neutral
-                    # code, together with the ORIGINAL text (EU database,
-                    # agreed with EDE; used by Pattern Review, which
-                    # anonymises it again before any AI reads it -- see
-                    # PATTERNS.md). Since 15 November 2026 the AI's
-                    # observations and questions are NOT saved
-                    # (config.SAVE_OBSERVATIONS): an empty list is passed.
-                    # Best-effort: if saving fails the reflection still
-                    # works and the practitioner is told.
-                    if "error" not in result:
+                        # Save the reflection record, identified by the
+                        # neutral code, together with the ORIGINAL text (EU
+                        # database, agreed with EDE; used by Pattern Review,
+                        # which anonymises it again before any AI reads it
+                        # -- see PATTERNS.md). Since 15 November 2026 the
+                        # AI's observations and questions are NOT saved
+                        # (config.SAVE_OBSERVATIONS): an empty list is
+                        # passed. Best-effort: if saving fails the
+                        # reflection still works and the practitioner is
+                        # told (_apply_save_outcome).
                         save_reflection_started = time.monotonic()
                         try:
                             saved = save_reflection_run(
@@ -1210,38 +1444,46 @@ with error_boundary(
                                     text_fingerprint(material) if SAVE_ORIGINAL_TEXT else None
                                 ),
                             )
-                            if saved.get("duplicate"):
-                                session.duplicate_not_saved = True
-                            else:
-                                session.attach_saved_findings(
-                                    saved["run_id"], saved["finding_ids"], user_name,
-                                )
+                            outcome["saved"] = saved
                         except Exception:
-                            session.findings_save_failed = True
+                            outcome["save_failed"] = True
                         timer.record_since("save_reflection", save_reflection_started)
 
                         # Retention: clear saved texts that have passed
-                        # their time limit. Best effort -- never blocks the
-                        # reflection.
+                        # their time limit -- since Batch 2 at most once a
+                        # day (services/reflection_records.py). Best effort
+                        # -- never blocks the reflection.
+                        cleanup_started = time.monotonic()
                         try:
-                            with timer.step("save_cleanup"):
-                                reflection_records.purge_expired_original_text()
-                                reflection_records.purge_expired_anonymised_text()
+                            if reflection_records.purge_expired_texts_if_due():
+                                timer.record_since("save_cleanup", cleanup_started)
                         except Exception:
                             pass
 
-                    timer.record_since("save_steps", save_started)
-                    session.save()
+                        timer.record_since("save_steps", save_started)
+                        return outcome
+
+                    job = ReflectionJob(
+                        reflection_code,
+                        case_text=material,
+                        reflection_lang=reflect_lang,
+                        people=people,
+                        lens_step=_run_lenses,
+                        save_step=_save_after_lenses,
+                        # An unexpected crash must not block a retry.
+                        on_crash=lambda: request_dedup.release(reflection_request_id),
+                    )
+                    job.save()
                     # Kept until the results have been drawn (_finish_timing).
+                    timer.record("page_sign_in", _SIGN_IN_MS)
                     st.session_state[TIMING_KEY] = timer
-
-                    # A brand-new workspace always opens with every tab
-                    # collapsed and no leftover input or error state.
-                    _reset_ephemeral_widget_state([
-                        "workspace_open_", "convo_input_", "convo_error_",
-                        "rs_info_show_",
-                    ])
-
+                    try:
+                        job.start()
+                    except Exception:
+                        ReflectionJob.clear()
+                        request_dedup.release(reflection_request_id)
+                        raise
+                    st.session_state[GENERATING_KEY] = False
                     st.rerun()
 
     if st.session_state.pop("_rate_limit_hit", False):

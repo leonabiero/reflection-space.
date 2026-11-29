@@ -20,9 +20,14 @@ PERIOD_OPTIONS = (7, 30)
 
 
 def _seconds(T, ms):
+    """Seconds for the screen. 29 November 2026 (Batch 2): times under one
+    second get two decimals (e.g. "0.04 s"), so a short step no longer
+    looks like 0.0 s."""
     if ms is None:
         return "–"
-    return T["admin_timing_seconds"].format(value=f"{float(ms) / 1000:.1f}")
+    seconds = float(ms) / 1000
+    shown = f"{seconds:.2f}" if seconds < 1 else f"{seconds:.1f}"
+    return T["admin_timing_seconds"].format(value=shown)
 
 
 def _tokens(value):

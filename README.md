@@ -34,7 +34,8 @@ Four roles, each with different screens available to them:
 - **System Administrator** — same as Social Worker, plus user list, system
   health, the list of recorded problems, service costs, Reflection timing
   (since 27 November 2026: how long each step after pressing Reflect takes,
-  and the measured cost per reflection; see `SERVICE_USAGE_MONITORING.md`),
+  and the measured cost per reflection; since 29 November 2026 also "first
+  results visible"; see `SERVICE_USAGE_MONITORING.md`),
   and the "Erase all data" action. No Manager area (since 15 November 2026)
 
 Access to each screen and each action is checked in two places: once in the
@@ -167,6 +168,35 @@ Requested by the EDE project team and approved by the project leads:
 - **Cost:** about $0.07 per reflection instead of about $0.038 (see
   `SERVICE_USAGE_MONITORING.md`).
 
+## Faster first results (29 November 2026, Batch 2)
+
+**What the person sees:**
+- After **Reflect**, a live progress line appears (for example *"Text
+  anonymised ✓ · Analysing (5 of 8 lenses) · Analysis report: waiting"*).
+- The 8 cards appear as soon as the lenses finish, about 7 s after the
+  click instead of about 18 s.
+- The analysis report follows underneath with *"Preparing the analysis
+  report…"*, and its quotes are then added to the highlighting.
+- **Rate** sits just above "Finish reflection" and appears once the report
+  has arrived or failed.
+
+**How it works:**
+- The lenses, the save and the report run in a background job
+  (`rdi/reflection_job.py`), so a click can never lose, stop or double-pay
+  them. Only the progress panel and the report area refresh on their own,
+  and those refreshes make no database call.
+- A stuck AI call can no longer make someone wait for many minutes. There
+  is one retry policy with firm time limits (`services/ai_retry.py`): the
+  worst case is about 5.5 minutes instead of about 16–17 minutes.
+
+**Other changes:**
+- The clean-up of expired texts runs at most once a day.
+- The database pool skips repeated health checks on connections that have
+  just worked cleanly.
+
+Content, cost, prompts and what is saved are unchanged. See
+`SERVICE_USAGE_MONITORING.md` and `REFLECTIONS.md`.
+
 ## Demonstrations (17 November 2026)
 
 Demonstrations use a **separate demo app with its own empty database**,
@@ -259,6 +289,18 @@ Tests are organised by what they guard:
   stopwatch is thread-safe, timing never breaks a reflection and can be
   switched off, System Administrator only, erased with the reflection,
   the measured cost per reflection, and the texts in three languages
+- `test_reflection_job.py`, `test_retry_policy.py`,
+  `test_live_area_refresh.py`, `test_daily_cleanup.py` (and
+  `test_daily_cleanup_postgres.py`), `test_db_pool_health_stamp.py`,
+  `test_live_progress_texts.py` — the 29 November 2026 speed changes
+  (Batch 2):
+  - a click during the report never loses it or pays twice;
+  - the one retry policy and its time limits;
+  - the self-refreshing parts make no database call;
+  - Rate appears only after the report;
+  - the once-a-day clean-up still clears expired texts;
+  - fewer repeated connection checks;
+  - the new texts exist in three languages.
 - `test_simple_reflection_screen.py` — the simplified screen: typed text vs
   uploaded document, the AI only ever receiving anonymised text, no fallback
   when anonymisation fails, the chosen language reaching every AI call

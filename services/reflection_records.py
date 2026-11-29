@@ -56,9 +56,11 @@ Privacy rules
 import json
 import re
 import secrets
+import threading
+from datetime import datetime, timedelta, timezone
 
 from services.db_pool import get_conn as _acquire_pooled_conn
-from services.db_time import iso, get_logger
+from services.db_time import iso, get_logger, now_utc
 from services.access_control import require_management_role
 from services.findings_store import NOT_IN_DELETION_WINDOW
 
@@ -677,6 +679,78 @@ def purge_expired_original_text():
     if cleared:
         logger.info("Expired original text cleared from %d reflection(s)", cleared)
     return cleared
+
+
+# ---------------------------------------------------------------------
+# Clearing expired texts at most once a day (29 November 2026, Batch 2)
+# ---------------------------------------------------------------------
+# The two purges above used to run after EVERY reflection (about 0.9 s of
+# database work each time, in front of the person). They now run at most
+# once every config.RETENTION_CLEANUP_INTERVAL_HOURS, in the background
+# job after a reflection (rdi/reflection_job.py). The retention rule is
+# still enforced: every read of a saved text already refuses an expired
+# one in SQL (_ORIGINAL_NOT_EXPIRED / _TEXT_NOT_EXPIRED here, and
+# services/pattern_text_store.py), and expired texts are physically
+# cleared within a day.
+#
+# When the clean-up last ran is kept in the existing app_settings table
+# (services/settings_store.py) -- so a restart or a second app process
+# knows too -- and remembered in memory, so most reflections make no
+# database call for this at all. Two processes running it at the same
+# moment is harmless: clearing an already-cleared text changes nothing.
+
+RETENTION_CLEANUP_SETTING = "retention_cleanup_last_run"
+_cleanup_lock = threading.Lock()
+_cleanup_last_run = None   # datetime (UTC) of the last clean-up this process knows of
+
+
+def _cleanup_interval():
+    from config import RETENTION_CLEANUP_INTERVAL_HOURS
+    return timedelta(hours=max(1, int(RETENTION_CLEANUP_INTERVAL_HOURS)))
+
+
+def purge_expired_texts_if_due(now=None):
+    """Clear expired original and anonymised texts if the last clean-up
+    was at least RETENTION_CLEANUP_INTERVAL_HOURS ago. Returns True if the
+    clean-up ran now. Never raises: a failure is logged and the clean-up
+    is simply tried again after the next reflection."""
+    global _cleanup_last_run
+    from services import settings_store
+    now = now or now_utc()
+    interval = _cleanup_interval()
+    if not _cleanup_lock.acquire(blocking=False):
+        return False          # another reflection is checking right now
+    try:
+        if _cleanup_last_run is not None and now - _cleanup_last_run < interval:
+            return False
+        try:
+            stored = settings_store.get_setting(RETENTION_CLEANUP_SETTING)
+        except Exception:
+            stored = None
+        if stored:
+            try:
+                last = datetime.fromisoformat(str(stored))
+                if last.tzinfo is None:
+                    last = last.replace(tzinfo=timezone.utc)
+                if now - last < interval:
+                    _cleanup_last_run = last
+                    return False
+            except ValueError:
+                pass
+        try:
+            purge_expired_original_text()
+            purge_expired_anonymised_text()
+        except Exception:
+            logger.warning("Daily clean-up of expired texts failed; it will be tried again", exc_info=True)
+            return False
+        _cleanup_last_run = now
+        try:
+            settings_store.set_setting(RETENTION_CLEANUP_SETTING, now.isoformat())
+        except Exception:
+            logger.warning("Could not record when the daily clean-up ran", exc_info=True)
+        return True
+    finally:
+        _cleanup_lock.release()
 
 
 def get_reflection_findings(actor_role, run_id):

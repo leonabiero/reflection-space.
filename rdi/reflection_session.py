@@ -192,6 +192,16 @@ class ReflectionSession:
         self.analysis_report = result.get("analysis_report")
         self.analysis_report_failed = bool(result.get("analysis_report_failed"))
         self.analysis_report_retried = False
+        # 29 November 2026 (Batch 2): the cards are shown first and the
+        # report follows from the background job (rdi/reflection_job.py).
+        # While it is being written, analysis_report_pending is True.
+        self.analysis_report_pending = bool(result.get("analysis_report_pending"))
+        # The background job this reflection came from (None for a
+        # reflection made the old way), and whether its save has finished.
+        self.job = None
+        self.save_pending = False
+        self._save_outcome_taken = False
+        self._retry_outcome_taken = False
         self.findings = list(result.get("findings") or [])
         # Which number each person has in this text (anonymizer.
         # PersonNumbers): holds real names, so it lives only here, in the
@@ -352,7 +362,71 @@ class ReflectionSession:
     def can_retry_analysis_report(self):
         return (getattr(self, "analysis_report", None) is None
                 and getattr(self, "analysis_report_failed", False)
-                and not getattr(self, "analysis_report_retried", False))
+                and not getattr(self, "analysis_report_retried", False)
+                and not self.report_pending())
+
+    # -----------------------------------------------------------------
+    # Background job (29 November 2026, Batch 2 -- rdi/reflection_job.py)
+    # -----------------------------------------------------------------
+    def report_pending(self):
+        """True while the analysis report (or its one retry) is still
+        being written in the background."""
+        return bool(getattr(self, "analysis_report_pending", False))
+
+    def attach_job(self, job):
+        """Follow the background job this reflection came from: its report
+        and its save arrive later."""
+        self.job = job
+        self.save_pending = True
+        self._save_outcome_taken = False
+
+    def sync_with_job(self):
+        """Pick up whatever the background job has finished since the last
+        look. Only reads the job's memory -- no database call, no AI call.
+        Returns the save outcome the FIRST time it is available (the page
+        applies it), otherwise None."""
+        job = getattr(self, "job", None)
+        if job is None:
+            return None
+        from rdi.reflection_job import DONE, FAILED, NONE
+        snapshot = job.snapshot()
+
+        if self.report_pending():
+            if getattr(self, "analysis_report_retried", False):
+                if snapshot["retry_state"] == DONE and snapshot["retry_report"]:
+                    self.analysis_report = snapshot["retry_report"]
+                    self.analysis_report_failed = False
+                    self.analysis_report_pending = False
+                elif snapshot["retry_state"] == FAILED:
+                    self.analysis_report_failed = True
+                    self.analysis_report_pending = False
+            elif snapshot["report_state"] == DONE and snapshot["report"]:
+                self.analysis_report = snapshot["report"]
+                self.analysis_report_failed = False
+                self.analysis_report_pending = False
+            elif snapshot["report_state"] in (FAILED, NONE):
+                self.analysis_report_failed = snapshot["report_state"] == FAILED
+                self.analysis_report_pending = False
+
+        if snapshot["save_state"] in (DONE, NONE) and not getattr(self, "_save_outcome_taken", False):
+            self._save_outcome_taken = True
+            self.save_pending = False
+            return snapshot["save_outcome"] or {}
+        return None
+
+    def start_report_retry(self):
+        """The practitioner's single report retry, run in the background so
+        a click can never interrupt it or start it twice. Returns True if
+        it was started."""
+        job = getattr(self, "job", None)
+        if job is None or not self.can_retry_analysis_report():
+            return False
+        lang = getattr(self, "reflection_lang", None) or st.session_state.get("lang", "Español")
+        self.analysis_report_retried = True
+        if job.start_report_retry(self.safe_text, getattr(self, "findings", []), lang):
+            self.analysis_report_pending = True
+            return True
+        return False
 
     def retry_analysis_report(self):
         """One practitioner retry of the analysis report (one call, up to

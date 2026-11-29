@@ -384,6 +384,35 @@ CLAUDE_REFLECTION_QUEUE_TIMEOUT_SECONDS = int(os.getenv("CLAUDE_REFLECTION_QUEUE
 CLAUDE_REQUEST_TIMEOUT_SECONDS = int(os.getenv("CLAUDE_REQUEST_TIMEOUT_SECONDS", "60"))
 
 # ---------------------------------------------------------------------
+# One clear retry policy for the lens and report calls (29 November
+# 2026, Batch 2 -- see SERVICE_USAGE_MONITORING.md, "Time limits and
+# retries")
+# ---------------------------------------------------------------------
+# Before: the app tried each lens up to 3 times AND the Anthropic library
+# silently retried up to 2 more times inside every try, so one stuck lens
+# could make up to 9 calls of 60 s each (worst case about 16-17 minutes
+# for a whole reflection). Now the library never retries on its own for
+# lens and report calls (services/reflection_service.py); every retry is
+# the app's own (rdi/orchestrator.py, services/analysis_report.py,
+# services/ai_retry.py), and all tries together must fit in a total time
+# budget:
+#
+#   - a lens: up to 3 tries, each at most CLAUDE_REQUEST_TIMEOUT_SECONDS
+#     (60 s), all together at most CLAUDE_LENS_TIME_BUDGET_SECONDS (90 s);
+#   - the analysis report: up to 2 tries, each at most
+#     CLAUDE_REPORT_TIMEOUT_SECONDS (120 s -- room for its 6,000-token
+#     reply even at a slow writing speed), all together at most
+#     CLAUDE_REPORT_TIME_BUDGET_SECONDS (150 s);
+#   - a try only starts if at least CLAUDE_RETRY_MIN_TRY_SECONDS are left.
+#
+# The chat ("Explore with the companion") and Pattern Review keep their
+# current behaviour.
+CLAUDE_LENS_TIME_BUDGET_SECONDS = int(os.getenv("CLAUDE_LENS_TIME_BUDGET_SECONDS", "90"))
+CLAUDE_REPORT_TIMEOUT_SECONDS = int(os.getenv("CLAUDE_REPORT_TIMEOUT_SECONDS", "120"))
+CLAUDE_REPORT_TIME_BUDGET_SECONDS = int(os.getenv("CLAUDE_REPORT_TIME_BUDGET_SECONDS", "150"))
+CLAUDE_RETRY_MIN_TRY_SECONDS = int(os.getenv("CLAUDE_RETRY_MIN_TRY_SECONDS", "10"))
+
+# ---------------------------------------------------------------------
 # Service Cost & Usage Monitor (September pilot hardening)
 # ---------------------------------------------------------------------
 # Monthly budget ceilings used ONLY to compute "% of budget used" and
@@ -440,6 +469,15 @@ ORIGINAL_TEXT_RETENTION_MONTHS = max(1, int(os.getenv("ORIGINAL_TEXT_RETENTION_M
 # ANONYMISED text instead. New reflections no longer save it; the copies
 # already saved stay readable and are deleted on their original schedule.
 ANONYMISED_TEXT_RETENTION_MONTHS = max(1, int(os.getenv("ANONYMISED_TEXT_RETENTION_MONTHS", "12")))
+
+# (29 November 2026, Batch 2) Clearing the expired texts above used to run
+# after EVERY reflection (about 0.9 s each time). It now runs at most once
+# every RETENTION_CLEANUP_INTERVAL_HOURS, in the background after a
+# reflection (services/reflection_records.py: purge_expired_texts_if_due).
+# The retention rule itself is unchanged: every screen and Pattern Review
+# already refuse to read an expired text, and expired texts are cleared
+# within a day.
+RETENTION_CLEANUP_INTERVAL_HOURS = max(1, int(os.getenv("RETENTION_CLEANUP_INTERVAL_HOURS", "24")))
 
 # ---------------------------------------------------------------------
 # Age protection in the anonymizer (November 2026)

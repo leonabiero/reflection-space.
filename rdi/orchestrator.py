@@ -173,6 +173,20 @@ is returned as the additive key "analysis_report" (None if it failed;
 "analysis_report_failed" is then True). A failed report is logged once
 and never stops the lens cards from being shown. Nothing is saved.
 
+29 November 2026 -- cards first, one retry policy (Batch 2)
+------------------------------------------------------------
+- run_reflection(..., defer_report=True) returns as soon as the eight
+  lenses are done, with a "report_task" that the background job
+  (rdi/reflection_job.py) calls once to write the report. The concurrency
+  slot is kept until the report has finished, so the capacity limit counts
+  the report exactly as before. Without defer_report nothing changes.
+- run_reflection(..., progress=...) reports live progress (counts only).
+- Retries: the Anthropic library no longer retries on its own inside a try
+  (services/reflection_service.py). Each lens gets up to MAX_ATTEMPTS (3)
+  tries, each at most CLAUDE_REQUEST_TIMEOUT_SECONDS, all together at most
+  CLAUDE_LENS_TIME_BUDGET_SECONDS; the wait before a retry and which
+  errors are never retried are decided by services/ai_retry.py.
+
 27 November 2026 -- step timing (Batch 1, measurement only)
 ------------------------------------------------------------
 run_reflection() takes an optional `timer` (services/reflection_timing.
@@ -188,9 +202,13 @@ import traceback
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
-from config import CLAUDE_MAX_CONCURRENT_REFLECTIONS, CLAUDE_REFLECTION_QUEUE_TIMEOUT_SECONDS
+from config import (
+    CLAUDE_MAX_CONCURRENT_REFLECTIONS, CLAUDE_REFLECTION_QUEUE_TIMEOUT_SECONDS,
+    CLAUDE_REQUEST_TIMEOUT_SECONDS, CLAUDE_LENS_TIME_BUDGET_SECONDS,
+)
 from services.anonymizer import anonymize
-from services.reflection_service import generate_companion_reflection, COMPANION_MODEL
+from services import ai_retry
+from services.reflection_service import generate_companion_reflection, COMPANION_MODEL, call_time_limit
 from services.evidence import verify_quotes
 from services.ai_text import as_text, as_text_list
 from services import analysis_report
@@ -256,26 +274,45 @@ def _generate_companion_with_retry(companion, safe_text, lang):
     """
     last_result = {"error": "Failed to generate reflection", "raw": "", "traceback": None}
 
+    # 29 November 2026 (Batch 2) -- one clear retry policy
+    # (services/ai_retry.py). The Anthropic library no longer retries on
+    # its own inside a try (services/reflection_service.py), each try may
+    # take at most CLAUDE_REQUEST_TIMEOUT_SECONDS, and all tries of this
+    # lens together at most CLAUDE_LENS_TIME_BUDGET_SECONDS. Before a retry
+    # the wait follows Anthropic's "retry-after" (or a short growing
+    # pause); errors that can never succeed are not retried.
+    deadline = time.monotonic() + CLAUDE_LENS_TIME_BUDGET_SECONDS
     for attempt in range(1, MAX_ATTEMPTS + 1):
+        remaining = deadline - time.monotonic()
+        if attempt > 1 and remaining < ai_retry.MIN_TRY_SECONDS:
+            break
+        error = None
         try:
-            result = generate_companion_reflection(companion, safe_text, lang)
+            with call_time_limit(ai_retry.try_time_limit(CLAUDE_REQUEST_TIMEOUT_SECONDS, remaining)):
+                result = generate_companion_reflection(companion, safe_text, lang)
         except Exception as e:
             # Capture the REAL traceback here, at the moment the
             # exception is caught -- this is the one place it exists.
+            error = e
             result = {"error": "API call failed", "raw": str(e), "traceback": traceback.format_exc()}
 
         if result and "error" not in result:
             return result
 
         last_result = result
-        if attempt < MAX_ATTEMPTS:
-            # September pilot hardening: add a small random jitter on
-            # top of the fixed backoff -- see RETRY_JITTER_SECONDS
-            # above -- so that companions failing for the same shared
-            # root cause (e.g. an account-level rate limit) don't all
-            # retry at the exact same moment and recreate the same
-            # burst a beat later.
-            time.sleep(RETRY_BACKOFF_SECONDS * attempt + random.uniform(0, RETRY_JITTER_SECONDS))
+        if attempt >= MAX_ATTEMPTS:
+            break
+        # September pilot hardening (kept): a small random jitter on top
+        # of the pause, so companions failing for the same shared root
+        # cause (e.g. an account-level rate limit) don't all retry at the
+        # exact same moment and recreate the same burst a beat later.
+        if error is not None:
+            wait = ai_retry.wait_after_error(error, attempt, deadline - time.monotonic())
+        else:
+            wait = ai_retry.wait_after_bad_reply(attempt, deadline - time.monotonic())
+        if wait is None:
+            break
+        time.sleep(wait)
 
     return last_result
 
@@ -376,8 +413,74 @@ def _timed_companion(companion, safe_text, lang, timer):
             pass
 
 
-def run_reflection(text, lang="Español", context_description="", people=None, timer=None):
+class _SlotRelease:
+    """Frees the concurrency slot exactly once, from whichever thread
+    finishes last (29 November 2026, Batch 2: with defer_report the slot
+    is kept from the lenses until the report has finished)."""
+
+    def __init__(self, semaphore):
+        self._semaphore = semaphore
+        self._lock = threading.Lock()
+        self._released = False
+
+    def __call__(self):
+        with self._lock:
+            if self._released:
+                return
+            self._released = True
+        self._semaphore.release()
+
+
+def _notify(progress, event, **data):
+    """Tell the background job what is happening (live progress on the
+    screen). Never breaks the reflection."""
+    if progress is None:
+        return
+    try:
+        progress(event, **data)
+    except Exception:
+        pass
+
+
+def _make_report(safe_text, findings, lang, timer):
+    """The analysis report from the lenses that worked. Never raises."""
+    report_started = time.monotonic()
+    try:
+        outcome = analysis_report.generate_report(
+            safe_text, findings, lang,
+            labels={c["key"]: c["label"] for c in COMPANIONS},
+        )
+    except Exception as exc:   # never lose the lens cards over it
+        outcome = {"error": "Analysis report failed", "raw": str(exc),
+                   "traceback": traceback.format_exc()}
+    if timer is not None:
+        try:
+            timer.record_since("analysis_report", report_started)
+        except Exception:
+            pass
+    return outcome
+
+
+def run_reflection(text, lang="Español", context_description="", people=None, timer=None,
+                   progress=None, defer_report=False):
     """
+    29 November 2026 (Batch 2) -- two optional additions, both off by
+    default (without them everything runs exactly as before):
+
+      - `progress`: a function called as progress(event, **data) for the
+        live progress on the screen: "waiting_for_place", "lenses_started"
+        (total=8), "lens_done" (done=n, total=8), "lenses_done",
+        "report_started". It never receives any text.
+      - `defer_report=True`: return as soon as the eight lenses have
+        finished, WITHOUT the report, so the cards can be shown at once.
+        The result then has "analysis_report_pending": True and a
+        "report_task" function. Calling report_task() (once, from the
+        background job -- rdi/reflection_job.py) writes the report, logs a
+        failure once, and only then frees the concurrency slot, so the
+        report still counts towards the capacity limit exactly as before.
+        It returns {"analysis_report": dict|None,
+        "analysis_report_failed": bool}.
+
     Generate a reflection by running all 8 companions in parallel and
     merging their results.
 
@@ -443,7 +546,18 @@ def run_reflection(text, lang="Español", context_description="", people=None, t
     # wait here is the "queue" behavior -- only if no slot frees up in
     # time do we give up and report a Complete-Failure-shaped, but
     # distinctly-labeled, outcome.
-    slot_acquired = _reflection_semaphore.acquire(timeout=CLAUDE_REFLECTION_QUEUE_TIMEOUT_SECONDS)
+    semaphore = _reflection_semaphore
+    queue_started = time.monotonic()
+    slot_acquired = semaphore.acquire(blocking=False)
+    if not slot_acquired:
+        # Batch 2: tell the screen we are waiting for a free place.
+        _notify(progress, "waiting_for_place")
+        slot_acquired = semaphore.acquire(timeout=CLAUDE_REFLECTION_QUEUE_TIMEOUT_SECONDS)
+    if timer is not None:
+        try:
+            timer.record_since("capacity_wait", queue_started)
+        except Exception:
+            pass
     if not slot_acquired:
         error_id, issue_id = log_error(
             page="reflection_space (generate reflection)",
@@ -484,11 +598,15 @@ def run_reflection(text, lang="Español", context_description="", people=None, t
             ),
         }
 
+    release_slot = _SlotRelease(semaphore)
+    slot_handed_over = False
     try:
         # 27 November 2026 (Batch 1 measurement): optional Stopwatch
         # (services/reflection_timing.py). Without one, the calls are made
         # exactly as before.
         lenses_started = time.monotonic()
+        _notify(progress, "lenses_started", total=len(COMPANIONS))
+        lenses_finished = 0
         with ThreadPoolExecutor(max_workers=len(COMPANIONS)) as executor:
             if timer is None:
                 future_to_companion = {
@@ -530,41 +648,57 @@ def run_reflection(text, lang="Español", context_description="", people=None, t
                     })
                 else:
                     results[companion["key"]] = result
+                lenses_finished += 1
+                _notify(progress, "lens_done", done=lenses_finished, total=len(COMPANIONS))
 
         if timer is not None:
             try:
                 timer.record_since("lenses_total", lenses_started)
             except Exception:
                 pass
+        _notify(progress, "lenses_done")
 
         # November 2026: the analysis report, from the lenses that worked
         # (only if at least one did). Inside the same slot, so it counts
         # towards the same capacity limit.
         if len(failed_labels) < len(COMPANIONS):
             merged = _merge_results(results, safe_text, context_description)
-            report_started = time.monotonic()
-            try:
-                report_outcome = analysis_report.generate_report(
-                    safe_text, merged[2], lang,
-                    labels={c["key"]: c["label"] for c in COMPANIONS},
-                )
-            except Exception as exc:   # never lose the lens cards over it
-                report_outcome = {"error": "Analysis report failed", "raw": str(exc),
-                                  "traceback": traceback.format_exc()}
-            if timer is not None:
-                try:
-                    timer.record_since("analysis_report", report_started)
-                except Exception:
-                    pass
+            if defer_report:
+                # Batch 2: the report is written later by the background
+                # job (report_task below), which keeps this slot until
+                # the report has finished.
+                slot_handed_over = True
+            else:
+                report_outcome = _make_report(safe_text, merged[2], lang, timer)
     finally:
         # Always release, success or failure -- see the module
         # docstring's "Concurrency control" section. Post-processing
         # below (logging, merging results) deliberately happens AFTER
         # release, so a slot is freed for the next queued request as
         # soon as the actual Claude calls are done, not after this
-        # function fully returns.
-        _reflection_semaphore.release()
+        # function fully returns. (Batch 2: when the report is deferred,
+        # report_task releases it instead, once the report is done.)
+        if not slot_handed_over:
+            release_slot()
 
+    try:
+        return _finish_reflection(
+            results, merged, report_outcome, failed_labels, failure_details,
+            safe_text, context_description, lang, timer, progress,
+            release_slot if slot_handed_over else None,
+        )
+    except BaseException:
+        # Whatever happens, a slot kept for a deferred report is freed.
+        if slot_handed_over:
+            release_slot()
+        raise
+
+
+def _finish_reflection(results, merged, report_outcome, failed_labels, failure_details,
+                       safe_text, context_description, lang, timer, progress, release_slot):
+    """Second half of run_reflection(): decide Success / Partial / Complete
+    Failure, log once, and build the result. `release_slot` is set only
+    when the report was deferred (Batch 2)."""
     total = len(COMPANIONS)
     failed = len(failed_labels)
 
@@ -650,10 +784,39 @@ def run_reflection(text, lang="Español", context_description="", people=None, t
         merged = _merge_results(results, safe_text, context_description)
     raw_result, opportunities, findings, module_status = merged
 
-    report = (report_outcome or {}).get("report")
-    report_failed = report is None
-    if report_failed and report_outcome is not None:
-        analysis_report.log_report_failure(report_outcome, lang)
+    if release_slot is not None:
+        # Batch 2 (defer_report): the cards now, the report later.
+        report_findings = list(findings)
+        report_done = threading.Event()
+
+        def report_task():
+            """Write the report once, log a failure once, then free the
+            concurrency slot. A second call does nothing."""
+            if report_done.is_set():
+                return {"analysis_report": None, "analysis_report_failed": True}
+            report_done.set()
+            try:
+                _notify(progress, "report_started")
+                outcome = _make_report(safe_text, report_findings, lang, timer)
+            finally:
+                release_slot()
+            report_value = (outcome or {}).get("report")
+            if report_value is None:
+                try:
+                    analysis_report.log_report_failure(outcome or {}, lang)
+                except Exception:
+                    pass
+            return {"analysis_report": report_value, "analysis_report_failed": report_value is None}
+
+        report = None
+        report_failed = False
+        extra = {"analysis_report_pending": True, "report_task": report_task}
+    else:
+        report = (report_outcome or {}).get("report")
+        report_failed = report is None
+        if report_failed and report_outcome is not None:
+            analysis_report.log_report_failure(report_outcome, lang)
+        extra = {}
 
     return {
         "opportunities": opportunities,
@@ -669,4 +832,7 @@ def run_reflection(text, lang="Español", context_description="", people=None, t
         # November 2026 (additive): the analysis report, or None.
         "analysis_report": report,
         "analysis_report_failed": report_failed,
+        # Batch 2 (only with defer_report): "analysis_report_pending" and
+        # "report_task".
+        **extra,
     }

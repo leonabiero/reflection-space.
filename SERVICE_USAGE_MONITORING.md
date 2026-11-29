@@ -264,3 +264,156 @@ for practitioners.
 - **Tests:** `tests/test_reflection_timing.py`, and
   `tests/test_reflection_timing_postgres.py` (real database, skipped unless
   `TEST_DATABASE_URL` is set).
+
+## 29 November 2026 — Faster first results (Batch 2)
+
+The first measurement (one reflection, server time) was: checks before the
+AI 1.5 s, the eight lenses 5.5 s, the analysis report 8.6 s, saving 2.7 s;
+total 18.4 s. The cards were ready after about 7 s but were held back until
+everything had finished. Batch 2 changes the order of appearance only.
+**The AI instructions, the model, the reply room (max tokens), the content
+of the cards and the report, and the cost per reflection do not change.**
+
+### Cards first, report after (background job)
+
+- After the checks, the page starts one **background job**
+  (`rdi/reflection_job.py`). The job runs the eight lenses. As soon as they
+  finish, it runs **the save** and **the analysis report** at the same time.
+- The page only **displays** what the job has finished. While the lenses
+  run, a live progress panel shows *"Text anonymised ✓ · Analysing (5 of 8
+  lenses) · Analysis report: waiting"* (all three languages). The cards
+  appear as soon as the lenses are done, with *"Preparing the analysis
+  report…"* underneath. The report then appears in that box, and its quotes
+  are added to the colour highlighting.
+- **A click can never lose, stop or double-pay the report.** A click
+  restarts the page, never the job. The job is started once, from the
+  Reflect click. The report is written once, and the single practitioner
+  retry is started once.
+- **The self-refreshing parts.** Only the progress panel (every 1 s) and the
+  report area (every 2 s, while something is pending) refresh on their own.
+  These are Streamlit "fragments", available in the pinned Streamlit
+  1.47.1, so no upgrade and no new library were needed. These refreshes
+  only read the job's memory. They never run the sign-in check (with its
+  "still active" database mark), the menu or the demo-label lookup, and
+  they make **no database call**. See `tests/test_live_area_refresh.py`.
+- **Limits are counted as before.** The hourly limit is counted once per
+  reflection, at the click. The capacity limit place is held from the
+  lenses until the report has finished, then freed (`report_task` in
+  `rdi/orchestrator.py`). The practitioner's report retry takes no place,
+  as before.
+- **Rate** now sits just above "Finish reflection". It appears once the
+  report has arrived or failed (product owner's decision).
+- **Finish** while the report is pending works, with a note that the
+  report will not be seen. The report is completed once and its result is
+  dropped. The save never depended on the screen.
+
+### Time limits and retries — one clear policy
+
+| | Before | After |
+|---|---|---|
+| Hidden Anthropic library retries | up to 2 more calls inside every try | **off** for lens and report calls (`max_retries=0`); the chat is unchanged |
+| Lens | 3 tries × (up to 3 calls × 60 s) | up to 3 tries, each ≤ 60 s, **all together ≤ 90 s** |
+| Analysis report | 2 tries × (up to 3 calls × 60 s) | up to 2 tries, each ≤ **120 s** (fits its 6,000-token reply room), **all together ≤ 150 s** |
+| Manual lens / report retry | up to 3 calls each | exactly one call each |
+
+- **Before a retry** (`services/ai_retry.py`): for "overloaded", "rate
+  limited", server errors, timeouts and lost connections, the app waits as
+  Anthropic asks ("retry-after"). Otherwise it pauses briefly, a little
+  longer each time (about 1 s, then 2 s, plus a small random spread). A
+  reply that could not be read is retried after the same short pause as
+  before.
+- **Never retried:** errors that cannot succeed on a second try (invalid
+  request, wrong or blocked key, too large). The wait always counts inside
+  the budget. A try only starts if at least 10 s are left.
+- **Settings** (Streamlit secrets or environment):
+  - `CLAUDE_REQUEST_TIMEOUT_SECONDS` (60)
+  - `CLAUDE_LENS_TIME_BUDGET_SECONDS` (90)
+  - `CLAUDE_REPORT_TIMEOUT_SECONDS` (120)
+  - `CLAUDE_REPORT_TIME_BUDGET_SECONDS` (150)
+  - `CLAUDE_RETRY_MIN_TRY_SECONDS` (10)
+  - `CLAUDE_REFLECTION_QUEUE_TIMEOUT_SECONDS` (90, unchanged)
+
+**Worst-case wait** (one completely stuck call at every stage):
+
+| | Before | After |
+|---|---|---|
+| Until the cards are on screen | ≈ 16–17 min | ≈ 3 min (90 s queue + 90 s lenses); 1.5 min when the app is not full |
+| Until everything is on screen | ≈ 16–17 min | ≈ 5.5 min (+150 s report) |
+
+The normal case is unchanged, because it never retries.
+
+### Database pauses at the end
+
+- **"Clearing expired texts" at most once a day**
+  (`reflection_records.purge_expired_texts_if_due`,
+  `RETENTION_CLEANUP_INTERVAL_HOURS` = 24). It runs in the background save,
+  never in front of the person. The time of the last clean-up is kept in
+  `app_settings` and in memory. The 15-month rule still holds: every read
+  of a saved text refuses an expired one, and expired texts are cleared
+  within a day.
+- **Fewer repeated health checks** (`services/db_pool.py`). A connection
+  handed back after cleanly finished work counts as freshly checked. A
+  connection idle for more than 30 s is still checked, as is one returned
+  with an open or failed transaction. So the protection against Neon
+  closing idle connections is unchanged.
+- **The save no longer sits in front of the person:** it runs in the
+  background, at the same time as the report.
+
+### Why simple database steps take 0.4–0.9 s (investigation, no change)
+
+- The database (Neon) is in **Frankfurt**, as agreed with EDE for the
+  original texts.
+- Streamlit Community Cloud hosts every app in the **United States**, and
+  this cannot be changed (Streamlit documentation, "Status and limitations
+  of Community Cloud").
+- So every message to the database crosses the Atlantic and back: roughly
+  0.1–0.13 s each, estimated from the Batch 1 numbers.
+- A "simple" step is 4–7 such trips one after another: start, a tidy-up
+  delete, the check, the insert, the commit, and the health check (2 trips)
+  when due. For example, the hourly limit check is about 7 × 0.13 s ≈ 0.9 s.
+- Health checks explain part of it; the distance explains most of it.
+
+Options, none taken:
+
+1. Fewer trips per step (code only, no cost) — a possible Batch 3.
+2. Host the app in Europe (a paid container host, typically €5–25 a
+   month). This is a new outside service, so it needs approval.
+3. Move the database to the US. Not recommended: it breaks the EU storage
+   agreement.
+
+Side finding: the sign-in "still active" mark writes to the database on
+every full page load (about 0.4 s per click). Doing it at most once a
+minute would be a cheap Batch 3 improvement.
+
+### Stopwatch
+
+- **New steps:**
+  - *Sign-in check* (`page_sign_in`)
+  - *Waiting for a free place* (`capacity_wait`)
+  - *First results visible* (`first_results_visible`): from Reflect being
+    handled until the 8 cards are shown
+  - *Report visible* (`report_visible`)
+- **Changed steps:** *Total* now runs until everything is on screen.
+  "Drawing the results" is renamed "Preparing the results on the server".
+  The save steps are timed inside the background job, and *Clearing expired
+  texts* appears only on days it runs.
+- **The 0.0 s puzzle.** The timing screen showed times to one decimal, so
+  short steps looked like 0.0 s. Times under one second now show two
+  decimals (e.g. "0.04 s"). "Page reload before Reflect" includes the
+  sign-in mark, which writes to the database, so it should not be 0.0 s.
+  The new *Sign-in check* step measures that part on its own, so the next
+  real measurements will show whether the page reload is really that short.
+  It could not be checked locally (no database or AI key on the
+  development computer).
+- Timings are saved once the report is on screen, or when the person
+  finishes or starts again.
+
+### Tests
+
+- `tests/test_reflection_job.py`
+- `tests/test_retry_policy.py`
+- `tests/test_live_area_refresh.py`
+- `tests/test_daily_cleanup.py`
+- `tests/test_daily_cleanup_postgres.py` (real database)
+- `tests/test_db_pool_health_stamp.py`
+- `tests/test_live_progress_texts.py`
