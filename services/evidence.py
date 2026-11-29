@@ -127,7 +127,9 @@ def _find_in_source(quote, source):
 # (November 2026, EDE) Each quote can carry the kind of evidence it is.
 # Kept in step with rdi/companions/prompt_builder.py:EVIDENCE_TYPES (not
 # imported, so this module stays free of other app code).
-EVIDENCE_TYPES = ("bias", "stereotype", "prejudice", "loaded_label")
+# "incoherence" (a contradiction within the text) added December 2026 on
+# the testers' feedback of 26 Nov 2026.
+EVIDENCE_TYPES = ("bias", "stereotype", "prejudice", "loaded_label", "incoherence")
 
 # A loaded label is often a single short word ("dócil", "pobres",
 # "víctima"). Such a quote is accepted from this length, but only when it
@@ -136,11 +138,13 @@ MIN_LABEL_QUOTE_CHARS = 3
 
 
 def clean_type(value):
-    """The evidence type if it is one of the four known ones, else None."""
+    """The evidence type if it is one of the five known ones, else None."""
     if isinstance(value, str):
         value = value.strip().lower().replace(" ", "_").replace("-", "_")
         if value == "loaded_labels":
             value = "loaded_label"
+        if value in ("incoherences", "inconsistency", "contradiction"):
+            value = "incoherence"
         if value in EVIDENCE_TYPES:
             return value
     return None

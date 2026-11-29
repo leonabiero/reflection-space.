@@ -8,13 +8,15 @@ open it in a browser and choose Print (or "Save as PDF"). Same method as
 the Pattern Review printout (services/pattern_report_html.py): no extra
 software and no outside service.
 
-It contains: the analysis report, the eight lens results, and the
-ANONYMISED text with the quotes highlighted. Never the original text,
-never a name. Nothing is saved by the app.
+It contains ONLY the analysis report: the summary, "Lo que se ha
+detectado" (at most 6 items, each with its type, area, exact quote and
+why it matters) and the lenses' questions gathered under one heading.
+(December 2026, testers' feedback of 26 Nov 2026: it used to also contain
+the eight lens results and the whole highlighted text, which made it too
+long.) Never the original text, never a name. Nothing is saved by the app.
 
-Everything inserted is HTML-escaped (services/highlight.py escapes the
-text it highlights); the page loads nothing from outside and runs no
-scripts.
+Everything inserted is HTML-escaped; the page loads nothing from outside
+and runs no scripts.
 
 Pure function (text in, text out): no database or AI work.
 """
@@ -23,10 +25,9 @@ import logging
 from html import escape
 
 from services.ai_text import as_text, as_text_items
+from services.analysis_report import area_text, report_items
 from services.evidence import clean_type
-from services.highlight import (
-    PRINT_EXACT_COLOURS_CSS, highlight_html, legend_html, quote_html, type_badge_html,
-)
+from services.highlight import PRINT_EXACT_COLOURS_CSS, quote_html, type_badge_html
 
 logger = logging.getLogger(__name__)
 
@@ -43,10 +44,9 @@ h2 { font-size: 14pt; margin: 8mm 0 2mm; border-bottom: 1px solid #999; padding-
 h3 { font-size: 12pt; margin: 5mm 0 1mm; }
 p, li { margin: 0 0 2mm; }
 ul { margin: 0 0 2mm 5mm; padding: 0; }
-blockquote { margin: 1mm 0 2mm 4mm; padding-left: 3mm; border-left: 3px solid #999; }
+blockquote { margin: 1mm 0 2mm 4mm; padding-left: 3mm; border-left: 3px solid #999; line-height: 1.9; }
 .muted { color: #444; font-size: 9.5pt; }
 .block { page-break-inside: avoid; border-top: 1px solid #bbb; padding-top: 2mm; margin-top: 4mm; }
-.text { border: 1px solid #bbb; padding: 3mm 4mm; }
 .footer { display: none; }
 @media print {
   body { padding: 0; max-width: none; }
@@ -63,7 +63,7 @@ def _p(text, css=""):
 
 def _ul(items, types=None):
     """A list of plain-text or object-style items (services/ai_text.py).
-    An item that carries one of the four known types gets the app's own
+    An item that carries one of the known types gets the app's own
     coloured type badge in front of it."""
     items = as_text_items(items)
     if not items:
@@ -76,30 +76,16 @@ def _ul(items, types=None):
     return "<ul>" + "".join(lis) + "</ul>"
 
 
-def _quote(T, item):
-    if not isinstance(item, dict):
-        item = {"quote": item}
-    kind = clean_type(item.get("type"))
-    label = T["evidence_type_labels"].get(kind, "") if kind else ""
-    # The type in words and in its colour (services/highlight.py).
-    prefix = (type_badge_html(kind, label) + " ") if label else ""
-    quote = as_text(item.get("quote"))
-    if not quote:
-        return ""
-    return f"<blockquote>{prefix}«{escape(quote)}»</blockquote>"
-
-
 def _item_block(T, item):
-    """One item of the analysis report (type · area, quote, why)."""
+    """One item of the analysis report (type · Área: name, quote, why)."""
     types = T["evidence_type_labels"]
-    areas = T["ar_area_names"]
     kind = clean_type(item.get("type"))
-    area = as_text(item.get("area"))
+    area = area_text(item.get("area"), T["ar_area_names"], T["ar_area_label"])
     head = []
     if kind:
         head.append(type_badge_html(kind, types.get(kind, kind)))
     if area:
-        head.append(escape(areas.get(area, area)))
+        head.append(escape(area))
     out = ['<div class="block">']
     if head:
         out.append(f"<p>{' · '.join(head)}</p>")
@@ -112,26 +98,12 @@ def _item_block(T, item):
     return "".join(out)
 
 
-def _lens_block(T, lens):
-    """One lens: name, analysis, quotes, questions."""
-    out = ['<div class="block">', f"<h3>{escape(as_text(lens.get('label')))}</h3>"]
-    if as_text(lens.get("analysis")):
-        out.append(_p(lens["analysis"]))
-    evidence = lens.get("evidence") or []
-    for item in evidence if isinstance(evidence, (list, tuple)) else []:
-        out.append(_quote(T, item))
-    out.append(_ul(lens.get("questions"), T["evidence_type_labels"]))
-    out.append("</div>")
-    return "".join(out)
-
-
-def build_reflection_report_html(T, lang, code, prepared_on, report, lenses, safe_text, quotes,
+def build_reflection_report_html(T, lang, code, prepared_on, report, lens_questions=None,
                                  on_problem=None):
     """
     `report`: the analysis report dict (or None).
-    `lenses`: [{"label", "analysis", "evidence": [{"quote", "type"}], "questions"}]
-              -- only lenses with something to show.
-    `safe_text`: the ANONYMISED text. `quotes`: typed quotes to highlight.
+    `lens_questions`: the lenses' questions, gathered in card order without
+              duplicates (services/analysis_report.py:gather_lens_questions).
     `on_problem`: optional function called once, with a short description
               (never any case text), if some part could not be shown.
     Returns the page as a string.
@@ -140,7 +112,8 @@ def build_reflection_report_html(T, lang, code, prepared_on, report, lenses, saf
     sometimes sends {"question": ..., "type": ...}); both are read
     (services/ai_text.py). Each part of the page is built on its own: a
     part that still cannot be read is left out, a short note says so, and
-    the rest of the report is shown -- it never crashes the page.
+    the rest of the report is shown -- it never crashes the page. An older
+    report's own "questions" are not shown: the lenses' questions are.
     """
     types = T["evidence_type_labels"]
     problems = []
@@ -166,28 +139,19 @@ def build_reflection_report_html(T, lang, code, prepared_on, report, lenses, saf
         if as_text(report.get("summary")):
             parts.append(f"<h3>{escape(T['ar_summary_header'])}</h3>")
             parts.append(safe("summary", _p, report.get("summary")))
-        items = report.get("items")
-        if isinstance(items, (list, tuple)) and items:
+        items = report_items(report)
+        if items:
             parts.append(f"<h3>{escape(T['ar_items_header'])}</h3>")
             for item in items:
                 if isinstance(item, dict):
                     parts.append(safe("report item", _item_block, T, item))
-        questions = safe("report questions", _ul, report.get("questions"), types)
+        questions = safe("lens questions", _ul, lens_questions, types)
         if questions:
             parts.append(f"<h3>{escape(T['ar_questions_header'])}</h3>")
             parts.append(questions)
     else:
         parts.append(_p(T["ar_failed_notice"]))
 
-    parts.append(f"<h2>{escape(T['rr_lenses_header'])}</h2>")
-    for lens in lenses if isinstance(lenses, (list, tuple)) else []:
-        if isinstance(lens, dict):
-            parts.append(safe("lens", _lens_block, T, lens))
-
-    parts.append(f"<h2>{escape(T['hl_header'])}</h2>")
-    parts.append(_p(T["hl_intro"], "muted"))
-    parts.append(legend_html(types, T["hl_legend_title"]))
-    parts.append(safe("highlighted text", lambda: f'<div class="text">{highlight_html(safe_text, quotes, types)}</div>'))
     parts.append(f'<div class="footer">{escape(T["rr_print_footer"].format(date=prepared_on))}</div>')
     parts.append("</body></html>")
 

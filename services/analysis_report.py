@@ -11,12 +11,14 @@ eight lenses' results (themselves written from that anonymised text).
 This module builds what that call receives, checks what comes back, and
 decides what happens if it fails:
 
-  - Only the four evidence types are kept (bias, stereotype, prejudice,
-    loaded_label); the framework area must be 1 to 5.
+  - Only the five evidence types are kept (bias, stereotype, prejudice,
+    loaded_label, incoherence); the framework area must be 1 to 5.
   - Every quote is checked word for word against the anonymised text
     (services/evidence.py). A quote that cannot be found is removed and
     counted; the item stays, without a quote.
-  - At most MAX_ITEMS items and MAX_QUESTIONS questions; texts are capped.
+  - At most MAX_ITEMS items; texts are capped. The AI writes no questions
+    (any it still sends are ignored); the questions shown with the report
+    are the lenses' own, gathered by gather_lens_questions.
   - Two attempts. If both fail, the reflection is still shown with all its
     lens cards; the page shows a short notice and a Retry button. The
     failure is logged once (no case text in the log).
@@ -35,8 +37,11 @@ import traceback
 from services.evidence import verify_quotes, clean_type, EVIDENCE_TYPES
 from services.ai_text import as_text, as_text_list
 
-MAX_ITEMS = 10
-MAX_QUESTIONS = 2
+# (December 2026, testers' feedback of 26 Nov 2026) The report is shorter:
+# at most 6 detected items, most important first, and no questions of its
+# own -- the lenses' questions are gathered under the report instead
+# (gather_lens_questions). It was 10 items and 2 questions.
+MAX_ITEMS = 6
 MAX_ATTEMPTS = 2
 FRAMEWORK_AREAS = (1, 2, 3, 4, 5)
 
@@ -54,7 +59,11 @@ def _clean_str(value, limit):
 def build_lens_results_text(findings, labels=None):
     """The eight lenses' results as plain text for the report call.
     `findings`: the orchestrator's findings list ({"module", "observation",
-    "questions", "evidence"}). `labels`: {module key: lens name}."""
+    "questions", "evidence"}). `labels`: {module key: lens name}.
+
+    (December 2026) The lenses' questions are no longer sent: the report
+    writes no questions, and the lens questions are shown with it as they
+    are. This also saves a little cost."""
     labels = labels or {}
     parts = []
     for f in findings or []:
@@ -67,8 +76,6 @@ def build_lens_results_text(findings, labels=None):
                 continue
             kind = e.get("type") or "unclassified"
             lines.append(f'Quote ({kind}): "{as_text(e.get("quote"))}"')
-        for q in as_text_list(f.get("questions")):
-            lines.append(f"Question: {q}")
         parts.append("\n".join(lines))
     return "\n\n".join(parts) if parts else "(No lens found anything notable.)"
 
@@ -77,7 +84,8 @@ def validate_report(obj, safe_text):
     """The cleaned report, or None if the answer is not usable.
 
     Returns {"summary": str, "items": [{"type", "area", "quote", "why"}],
-    "questions": [str], "unverified_quote_count": int}.
+    "unverified_quote_count": int}. (December 2026) No "questions": any the
+    AI still sends are ignored.
     """
     if not isinstance(obj, dict) or "error" in obj:
         return None
@@ -109,13 +117,55 @@ def validate_report(obj, safe_text):
         if len(items) >= MAX_ITEMS:
             break
 
-    questions = [q[:_QUESTION_MAX] for q in as_text_list(obj.get("questions"))][:MAX_QUESTIONS]
-
     summary = _clean_str(obj.get("summary"), _SUMMARY_MAX)
-    if not summary and not items and not questions:
+    if not summary and not items:
         return None
-    return {"summary": summary, "items": items, "questions": questions,
-            "unverified_quote_count": unverified}
+    return {"summary": summary, "items": items, "unverified_quote_count": unverified}
+
+
+def _question_key(question):
+    """Two questions are the same if they differ only in capitals, spaces
+    or the punctuation around them."""
+    return " ".join(question.lower().split()).strip(" ¿?¡!.,;:«»\"'")
+
+
+def gather_lens_questions(question_lists):
+    """(December 2026, testers' feedback of 26 Nov 2026) The lenses'
+    questions, gathered for the analysis report: in card order, each one
+    once. `question_lists`: one list (or anything as_text_list reads) per
+    lens, in card order. No AI is called; nothing is saved."""
+    gathered, seen = [], set()
+    for questions in question_lists or []:
+        for q in as_text_list(questions):
+            q = q.strip()[:_QUESTION_MAX]
+            key = _question_key(q)
+            if not key or key in seen:
+                continue
+            seen.add(key)
+            gathered.append(q)
+    return gathered
+
+
+def area_text(area, area_names, label_format):
+    """The framework area as people see it (December 2026, testers'
+    feedback): "Área: Sistema de valores implícito" -- the name only, no
+    number. `area_names`: T["ar_area_names"] ({"1".."5": name});
+    `label_format`: T["ar_area_label"] ("Área: {name}")."""
+    key = as_text(area)
+    name = (area_names or {}).get(key, key)
+    if not name:
+        return ""
+    try:
+        return label_format.format(name=name)
+    except Exception:
+        return name
+
+
+def report_items(report):
+    """The detected items to show: at most MAX_ITEMS, so a report made
+    before the change (up to 10 items) also shows the 6 most important."""
+    items = (report or {}).get("items") if isinstance(report, dict) else None
+    return list(items)[:MAX_ITEMS] if isinstance(items, list) else []
 
 
 def generate_report(safe_text, findings, lang="Español", labels=None, attempts=MAX_ATTEMPTS):

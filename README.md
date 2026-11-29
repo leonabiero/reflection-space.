@@ -153,7 +153,7 @@ Requested by the EDE project team and approved by the project leads:
   every exact quote highlighted, one colour and underline style per type,
   the type also in words, with a legend. Since 24 November 2026 the colours
   are solid with dark text (Sesgo yellow, Prejuicio red, Estereotipo blue,
-  Etiqueta cargada purple), so they look the same on the dark screen, a
+  Etiqueta cargada purple; since December 2026 also Incoherencia green), so they look the same on the dark screen, a
   light screen and paper, and both downloadable reports keep their colours
   when printed. The "View anonymised text" preview shows the text as
   written (paragraphs and accents kept), like the highlighted text. The
@@ -223,6 +223,34 @@ loads fictional ratings.
 
 See `REFLECTIONS.md` and `SERVICE_USAGE_MONITORING.md`. Tests:
 `test_live_refresh_stops.py`, `test_rate_removed.py`.
+
+## Testers' feedback of 26 November 2026 (December 2026)
+
+From EDE's testers (Alexander, Markel, Anne), approved by the project lead:
+
+- **Lenses keep to their own angle.** Each lens is told what the other
+  seven cover; it leaves an issue to the lens it clearly belongs to,
+  unless the issue is also central to its own angle
+  (`rdi/companions/prompt_builder.py`; a one-line "covers" per lens in
+  `rdi/companions/__init__.py`, used only in the AI instructions).
+- **Shorter analysis report.** Summary, at most **6** detected items (most
+  important first), then the lenses' questions gathered in card order
+  without duplicates; the report writes no questions of its own
+  (`services/analysis_report.py`). The **download** contains only that
+  report — no cards, no highlighted text. On screen the 8 cards stay and
+  the highlighted text is folded by default.
+- **New type "Incoherencia"** for contradictions within the text: green
+  (`#4ADE80`, wavy underline), its own legend entry, in all three
+  languages; the one-type-per-passage rule covers it
+  (`services/quote_types.py`).
+- **Area by name:** "· Área: Sistema de valores implícito" (key
+  `ar_area_label`; the area names no longer carry a number).
+- **Berriz loaded labels always flagged** in any gender or number form.
+- **Anonymiser:** house number hidden with the street ("C/ Mayor, 5"), and
+  day-and-month dates without a year ("12 de noviembre").
+- **New reminder sentence** under the cards and the report.
+- **Cost:** about $0.005 more per reflection (see
+  `SERVICE_USAGE_MONITORING.md`). Details in `REFLECTIONS.md`.
 
 ## Demonstrations (17 November 2026)
 
@@ -328,6 +356,14 @@ Tests are organised by what they guard:
   - the once-a-day clean-up still clears expired texts;
   - fewer repeated connection checks;
   - the new texts exist in three languages.
+- `test_testers_feedback_26nov.py`,
+  `test_anonymizer_house_numbers_and_dates.py` — the testers' feedback of
+  26 November 2026: each lens lists the other seven and keeps to its own
+  angle, the 6-item report without its own questions, lens questions
+  gathered without duplicates, the report-only download, the folded
+  highlighted text, the "Incoherencia" type and colour, the area by name,
+  the loaded-label rule, the reminder sentence, house numbers and dates
+  without a year
 - `test_simple_reflection_screen.py` — the simplified screen: typed text vs
   uploaded document, the AI only ever receiving anonymised text, no fallback
   when anonymisation fails, the chosen language reaching every AI call

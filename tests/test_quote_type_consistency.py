@@ -115,8 +115,8 @@ class OnePlaceTests(unittest.TestCase):
         self.assertIn("agreed=_agreed(session)[0].get(opportunity.trigger)", self.page)
         # Report on screen and in the download.
         self.assertIn("report = agreed_report or report", self.page)
-        # Lenses in the download.
-        self.assertIn('"evidence": agreed_by_trigger.get(opportunity.trigger, opportunity.evidence)', self.page)
+        # (December 2026: the download no longer contains the lens cards,
+        # so there is no lens evidence there to agree.)
         # Highlighted text.
         self.assertIn("by_trigger, report = _agreed(session)", self.page)
 

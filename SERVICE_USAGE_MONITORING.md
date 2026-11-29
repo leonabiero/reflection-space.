@@ -185,6 +185,23 @@ reflections a month: **≈ $0.40–0.55 more a month**. Chat: the instructions
 are cached, so well under a tenth of a cent per conversation. Pattern
 Review: under $0.01 more per report. Reply length is not expected to change.
 
+## December 2026 — testers' feedback of 26 November 2026
+
+Estimate (Claude Sonnet 5.5, $2 / $10 per million input / output tokens):
+
+| | Input tokens | Output tokens | Cost |
+|---|---|---|---|
+| Lenses: list of the other seven lenses, "own angle" rule, loaded-label rule, "incoherence" type (measured: ≈ +2,040 characters ≈ +510 tokens per lens × 8) | +4,100 | ~0 (possibly fewer: more lenses may stay empty) | +$0.0082 |
+| Analysis report: lens questions no longer sent (≈ −480), longer instructions (≈ +250); at most 6 items and no questions of its own | −230 | −250 | −$0.0030 |
+| **Net per reflection** | **≈ +3,900** | **≈ −250** | **≈ +$0.005** |
+
+About $0.072 → $0.077 against the original estimate (≈ $0.077 → $0.082
+including the Berriz addition of 24 November). At about 90 reflections a
+month: **≈ $0.45 more a month**. Reply ceilings (max tokens) are unchanged.
+The real figure shows on System Administration → Reflection timing
+("measured cost per reflection"). Chat: the shared framework only gained
+the corrected label list, so its cost does not change in practice.
+
 ## 24 November 2026 — chat reply ceiling 400 → 1,000 tokens
 
 Replies in "Explore with the companion" sometimes stopped mid-word ("Ahí se

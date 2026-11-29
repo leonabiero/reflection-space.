@@ -11,7 +11,7 @@ from services.highlight import (
 )
 
 LABELS = {"bias": "Sesgo", "stereotype": "Estereotipo", "prejudice": "Prejuicio",
-          "loaded_label": "Etiqueta cargada"}
+          "loaded_label": "Etiqueta cargada", "incoherence": "Incoherencia"}
 TEXT = "[PERSONA 1] es dócil y agradecida.\nSu [DIRECCIÓN] es <segura> & limpia."
 
 
@@ -52,10 +52,12 @@ class HighlightTests(unittest.TestCase):
         self.assertNotIn("color:inherit", html)
 
     def test_every_type_has_its_own_colour_and_underline(self):
-        self.assertEqual(len({s[0] for s in TYPE_STYLES.values()}), 4)
-        self.assertEqual(len({s[1] for s in TYPE_STYLES.values()}), 4)
+        # December 2026: five types (incoherence added, green, wavy line).
+        self.assertEqual(len({s[0] for s in TYPE_STYLES.values()}), 5)
+        self.assertEqual(len({s[1] for s in TYPE_STYLES.values()}), 5)
+        self.assertEqual(TYPE_STYLES["incoherence"][1], "wavy")
 
-    def test_legend_names_all_four_types(self):
+    def test_legend_names_all_five_types(self):
         legend = legend_html(LABELS, "Leyenda:")
         for label in LABELS.values():
             self.assertIn(f"[{label}]", legend)
@@ -177,7 +179,10 @@ class ReportQuoteColourTests(unittest.TestCase):
         for kind, (background, underline, colour) in TYPE_STYLES.items():
             html = quote_html("dócil", kind)
             self.assertIn(f"background:{background}", html)
-            self.assertIn(f"border-bottom:3px {underline} {colour}", html)
+            if underline == "wavy":   # a wavy line is drawn as a text underline
+                self.assertIn(f"text-decoration:underline wavy {colour}", html)
+            else:
+                self.assertIn(f"border-bottom:3px {underline} {colour}", html)
             self.assertIn("«<mark", html)
             self.assertIn("dócil</mark>»", html)
 
@@ -189,10 +194,9 @@ class ReportQuoteColourTests(unittest.TestCase):
         from services.locales.es import LANG_ES
         from services.reflection_report_html import build_reflection_report_html
         report = {"summary": "Resumen", "items": [
-            {"type": "prejudice", "area": 5, "quote": "dócil", "why": "Porque."}],
-            "questions": ["¿Pregunta?"]}
+            {"type": "prejudice", "area": 5, "quote": "dócil", "why": "Porque."}]}
         page = build_reflection_report_html(LANG_ES, "Español", "RS-TEST", "24/11/2026",
-                                            report, [], TEXT, [])
+                                            report, ["¿Pregunta?"])
         self.assertIn("<blockquote>" + quote_html("dócil", "prejudice") + "</blockquote>", page)
 
     def test_screen_uses_the_same_coloured_quote(self):

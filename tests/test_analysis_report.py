@@ -1,7 +1,7 @@
 """
 Analysis report ("Informe de análisis", November 2026) and typed evidence.
 
-Protects: the checks made on the report's answer (only the four types,
+Protects: the checks made on the report's answer (only the five types,
 framework areas 1-5, quotes verified word for word, limits), the typed
 quotes on the lens cards (including short loaded labels, accepted only as
 whole words), that a failed report never stops the lens cards from being
@@ -66,7 +66,9 @@ class ValidateReportTests(unittest.TestCase):
         self.assertEqual(len(report["items"]), 3)
         self.assertEqual(report["items"][1]["area"], 1)
         self.assertEqual(report["items"][2]["quote"], "")
-        self.assertEqual(len(report["questions"]), 2)
+        # December 2026 (testers' feedback): the report keeps no questions
+        # of its own; any the AI still sends are ignored.
+        self.assertNotIn("questions", report)
         self.assertEqual(report["unverified_quote_count"], 0)
 
     def test_bad_items_are_dropped_and_invented_quotes_removed(self):
@@ -85,12 +87,17 @@ class ValidateReportTests(unittest.TestCase):
         self.assertEqual(report["items"][0]["quote"], "")
         self.assertEqual(report["unverified_quote_count"], 1)
 
-    def test_at_most_ten_items(self):
+    def test_at_most_six_items(self):
+        # December 2026 (testers' feedback): was 10.
+        self.assertEqual(ar.MAX_ITEMS, 6)
         items = [{"type": "bias", "area": 1, "quote": "", "why": f"r{i}"} for i in range(15)]
-        self.assertEqual(len(ar.validate_report({"items": items}, SAFE)["items"]), ar.MAX_ITEMS)
+        kept = ar.validate_report({"items": items}, SAFE)["items"]
+        self.assertEqual([i["why"] for i in kept], [f"r{i}" for i in range(6)])   # first = most important
 
     def test_unusable_answers(self):
-        for answer in (None, [], {"error": "x"}, {"summary": "", "items": [], "questions": []}):
+        # Questions alone no longer make a report usable.
+        for answer in (None, [], {"error": "x"}, {"summary": "", "items": [], "questions": []},
+                       {"summary": "", "items": [], "questions": ["¿Sola?"]}):
             self.assertIsNone(ar.validate_report(answer, SAFE), answer)
 
 
@@ -122,6 +129,9 @@ class GenerateReportTests(unittest.TestCase):
         }], {"possible_bias": "Possible Bias"})
         self.assertIn("## Possible Bias", text)
         self.assertIn('Quote (loaded_label): "dócil"', text)
+        # December 2026: the report writes no questions, so the lenses'
+        # questions are no longer sent to it.
+        self.assertNotIn("¿P?", text)
 
 
 class OrchestratorReportTests(unittest.TestCase):
@@ -168,29 +178,42 @@ class PrintablePageTests(unittest.TestCase):
         from services.locales.es import LANG_ES
         return LANG_ES
 
-    def test_page_has_report_lenses_and_highlights_but_no_original(self):
+    def test_page_has_only_the_report(self):
+        """December 2026 (testers' feedback of 26 Nov 2026): the download
+        holds only the report -- summary, detected items, the lenses'
+        questions. No lens cards, no highlighted text, no original."""
         from services.reflection_report_html import build_reflection_report_html
+        T = self._T()
         report = {"summary": "Resumen <b>", "items": [
             {"type": "loaded_label", "area": 5, "quote": "dócil", "why": "Porque sí."}],
-            "questions": ["¿Pregunta?"]}
+            "questions": ["¿Pregunta antigua del informe?"]}
         page = build_reflection_report_html(
-            self._T(), "Español", "RS-TEST", "23/11/2026", report,
-            [{"label": "Posibles sesgos", "analysis": "Análisis.",
-              "evidence": [{"quote": "dócil", "type": "loaded_label"}], "questions": ["¿Q?"]}],
-            SAFE, [{"quote": "dócil", "type": "loaded_label"}],
-        )
+            T, "Español", "RS-TEST", "23/11/2026", report, ["¿Pregunta de la lente?"])
         self.assertIn("Informe de análisis", page)
         self.assertIn("Resumen &lt;b&gt;", page)             # escaped
-        self.assertIn("5 · Lenguaje, categorías y construcción de la realidad", page)
-        self.assertIn("[Etiqueta cargada]", page)
-        self.assertIn("<mark", page)
+        self.assertIn("Área: Lenguaje, categorías y construcción de la realidad", page)
+        self.assertNotIn("5 · Lenguaje", page)               # no area number
+        self.assertIn(">Etiqueta cargada<", page)            # the type badge
+        self.assertIn("<li>¿Pregunta de la lente?</li>", page)
+        self.assertNotIn("¿Pregunta antigua del informe?", page)
+        self.assertNotIn(T["rr_lenses_header"], page)        # no lens cards
+        self.assertNotIn(T["hl_header"], page)               # no highlighted text
+        self.assertNotIn(T["hl_legend_title"], page)
+        self.assertNotIn("Cumple con todo", page)            # the text is not included
         self.assertNotIn("<script", page)
         self.assertNotIn("http", page.split("Content-Security-Policy")[1].split(">", 1)[1])
 
+    def test_an_older_report_shows_its_first_six_items(self):
+        from services.reflection_report_html import build_reflection_report_html
+        report = {"summary": "S", "items": [
+            {"type": "bias", "area": 1, "quote": "", "why": f"Motivo {i}."} for i in range(10)]}
+        page = build_reflection_report_html(self._T(), "Español", "RS-TEST", "23/11/2026", report, [])
+        self.assertIn("Motivo 5.", page)
+        self.assertNotIn("Motivo 6.", page)
+
     def test_page_works_without_a_report(self):
         from services.reflection_report_html import build_reflection_report_html
-        page = build_reflection_report_html(self._T(), "Español", "RS-TEST", "23/11/2026",
-                                            None, [], SAFE, [])
+        page = build_reflection_report_html(self._T(), "Español", "RS-TEST", "23/11/2026", None, [])
         self.assertIn(self._T()["ar_failed_notice"], page)
 
     def test_colours_are_kept_when_printed(self):
@@ -198,8 +221,7 @@ class PrintablePageTests(unittest.TestCase):
         # unless the page asks them to keep them.
         from services.reflection_report_html import build_reflection_report_html
         from services import pattern_report_html
-        page = build_reflection_report_html(self._T(), "Español", "RS-TEST", "23/11/2026",
-                                            None, [], SAFE, [])
+        page = build_reflection_report_html(self._T(), "Español", "RS-TEST", "23/11/2026", None, [])
         for style in (page, pattern_report_html._STYLE):
             self.assertIn("print-color-adjust: exact", style)
             self.assertIn("-webkit-print-color-adjust: exact", style)
@@ -215,36 +237,30 @@ class ObjectStyleItemsTests(unittest.TestCase):
         from services.locales.es import LANG_ES
         return LANG_ES
 
-    def _build(self, questions, lens_questions, analysis="Análisis.", summary="Resumen.",
-               on_problem=None):
+    def _build(self, lens_questions, summary="Resumen.", why="Porque sí.", on_problem=None):
         from services.reflection_report_html import build_reflection_report_html
         report = {"summary": summary, "items": [
-            {"type": "loaded_label", "area": 5, "quote": "dócil", "why": "Porque sí."}],
-            "questions": questions}
-        lenses = [{"label": "Posibles sesgos", "analysis": analysis,
-                   "evidence": [{"quote": "dócil", "type": "loaded_label"}],
-                   "questions": lens_questions}]
+            {"type": "loaded_label", "area": 5, "quote": "dócil", "why": why}]}
         return build_reflection_report_html(
-            self._T(), "Español", "RS-TEST", "24/11/2026", report, lenses, SAFE,
-            [{"quote": "dócil", "type": "loaded_label"}], on_problem=on_problem,
+            self._T(), "Español", "RS-TEST", "24/11/2026", report, lens_questions,
+            on_problem=on_problem,
         )
 
     def test_plain_text(self):
-        page = self._build(["¿Pregunta del informe?"], ["¿Pregunta de la lente?"])
-        self.assertIn("<li>¿Pregunta del informe?</li>", page)
+        page = self._build(["¿Pregunta de la lente?"])
         self.assertIn("<li>¿Pregunta de la lente?</li>", page)
 
     def test_object_style_items(self):
         page = self._build(
-            [{"question": "¿Pregunta del informe?", "type": "bias"}],
-            [{"text": "¿Pregunta de la lente?", "bias": "stereotype", "colour": "#123456"}],
-            analysis={"analysis": "Análisis en objeto."},
+            [{"question": "¿Pregunta de la lente?", "type": "bias"},
+             {"text": "¿Otra?", "bias": "stereotype", "colour": "#123456"}],
             summary={"text": "Resumen en objeto."},
+            why={"why": "Motivo en objeto."},
         )
-        self.assertIn("¿Pregunta del informe?", page)
         self.assertIn("¿Pregunta de la lente?", page)
-        self.assertIn("Análisis en objeto.", page)
+        self.assertIn("¿Otra?", page)
         self.assertIn("Resumen en objeto.", page)
+        self.assertIn("Motivo en objeto.", page)
         from html import escape
         self.assertIn(escape(self._T()["evidence_type_labels"]["bias"]), page)  # app's own badge
         self.assertNotIn("{'", page)                        # never a raw object dump
@@ -255,32 +271,34 @@ class ObjectStyleItemsTests(unittest.TestCase):
         problems = []
         page = self._build(
             ["¿Texto?", {"pregunta": "¿Objeto?"}, None, 7, {"x": {"y": "¿Anidada?"}}, ""],
-            [{"question": "¿Uno?"}, "¿Dos?", ["¿Tres?"], {}],
             on_problem=problems.append,
         )
-        for text in ("¿Texto?", "¿Objeto?", "¿Anidada?", "¿Uno?", "¿Dos?", "¿Tres?"):
+        for text in ("¿Texto?", "¿Objeto?", "¿Anidada?"):
             self.assertIn(text, page)
-        self.assertIn("<mark", page)                        # highlighted text still there
+        self.assertIn("<mark", page)                        # the coloured report quote
         self.assertEqual(problems, [])
 
     def test_a_broken_part_is_skipped_and_the_rest_is_shown(self):
         from services import reflection_report_html as rr
         problems = []
-        with patch.object(rr, "_lens_block", side_effect=RuntimeError("boom")):
-            page = self._build(["¿Pregunta?"], ["¿Q?"], on_problem=problems.append)
+        with patch.object(rr, "_item_block", side_effect=RuntimeError("boom")):
+            page = self._build(["¿Pregunta?"], on_problem=problems.append)
         self.assertIn(self._T()["rr_part_unreadable"], page)
         self.assertIn("¿Pregunta?", page)                   # the rest of the report
-        self.assertIn("<mark", page)
+        self.assertIn("Resumen.", page)
         self.assertEqual(len(problems), 1)
         self.assertNotIn("dócil", problems[0])              # never case text in the log
 
-    def test_report_checker_reads_object_style_questions(self):
+    def test_report_checker_ignores_the_ais_own_questions(self):
+        # December 2026: the report writes no questions; object-style or
+        # plain, any it still sends are dropped without breaking anything.
         report = ar.validate_report(
             {"summary": "S", "items": [],
              "questions": [{"question": "¿Uno?", "type": "bias"}, "¿Dos?", {"text": "¿Tres?"}]},
             SAFE,
         )
-        self.assertEqual(report["questions"], ["¿Uno?", "¿Dos?"])   # still at most two
+        self.assertEqual(report["summary"], "S")
+        self.assertNotIn("questions", report)
 
     def test_lens_answers_become_plain_text(self):
         from rdi import orchestrator
@@ -300,7 +318,7 @@ class ObjectStyleItemsTests(unittest.TestCase):
 class TranslationTests(unittest.TestCase):
     KEYS = ("workspace_analysis_header", "ar_header", "ar_summary_header", "ar_items_header",
             "ar_questions_header", "ar_failed_notice", "ar_retry_button", "ar_missing_quote",
-            "ar_unverified_notice", "ar_area_names", "evidence_type_labels", "hl_header",
+            "ar_unverified_notice", "ar_area_names", "ar_area_label", "evidence_type_labels", "hl_header",
             "hl_legend_title", "hl_intro", "hl_none_found", "rr_download_button", "rr_download_help",
             "rr_print_title", "rr_print_confidential", "rr_print_meta", "rr_print_footer",
             "rr_lenses_header", "anon_placeholders", "rr_part_unreadable")
@@ -313,8 +331,12 @@ class TranslationTests(unittest.TestCase):
             for key in self.KEYS:
                 self.assertTrue(texts.get(key), key)
             self.assertEqual(set(texts["evidence_type_labels"]),
-                             {"bias", "stereotype", "prejudice", "loaded_label"})
+                             {"bias", "stereotype", "prejudice", "loaded_label", "incoherence"})
             self.assertEqual(set(texts["ar_area_names"]), {"1", "2", "3", "4", "5"})
+            # December 2026: the area is shown by name only, never by number.
+            for name in texts["ar_area_names"].values():
+                self.assertFalse(name[0].isdigit(), name)
+            self.assertIn("{name}", texts["ar_area_label"])
         self.assertEqual(LANG_ES["ar_header"], "Informe de análisis")
 
 
@@ -327,8 +349,10 @@ class ScreenOrderTests(unittest.TestCase):
         call_report = page.index("_render_analysis_report(session)\n")
         call_text = page.index("_render_highlighted_text(session)\n")
         self.assertLess(call_report, call_text)
-        # Only the anonymised text goes into the download.
-        self.assertIn("session.safe_text", body)
+        # December 2026: the download holds only the report -- no text at
+        # all, so certainly never the original.
+        download_call = body[body.index("build_reflection_report_html("):body.index("st.download_button(")]
+        self.assertNotIn("session.safe_text", download_call)
         self.assertNotIn("session.case_text", body)
 
 

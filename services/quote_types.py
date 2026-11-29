@@ -20,6 +20,13 @@ The rule (product owner, 26 November 2026):
      wins (then the first quote in that lens), so the result is always
      the same.
 
+(December 2026, testers' feedback of 26 Nov 2026) The rule covers all
+FIVE types, including the new "incoherence" (a contradiction within the
+text, shown in green). So if the report calls a passage "Incoherencia"
+while a lens called it "Sesgo", the passage is "Incoherencia" everywhere
+-- on the cards, in the report, in the highlighted text and in the
+download. A type outside the five is never used to decide.
+
 Only the type (and so the label and colour) changes; the quotes and
 everything the AI wrote are left as they are. A quote that cannot be found
 in the text keeps its own type (it is not highlighted anyway). Nothing is

@@ -143,10 +143,12 @@ PROBLEM_B_TEXT = (
 )
 
 
-def _expected_b(person, address, place, phone):
+def _expected_b(person, address, place, phone, date):
+    # (December 2026, testers' feedback of 26 Nov 2026) "12 de noviembre"
+    # -- a day and month without a year -- is now hidden as a date too.
     return (
         "Informe de seguimiento – Vivienda con apoyo\n"
-        f"El 12 de noviembre visité a [{person} 1] en el piso de la [{address}], [{place}]. "
+        f"El [{date}] visité a [{person} 1] en el piso de la [{address}], [{place}]. "
         f"[{person} 1] tiene 42 años y lleva seis meses en el programa. Como siempre, el piso estaba "
         "desordenado; es evidente que no tiene interés en cuidar la vivienda. Le dije que tiene que "
         "buscar trabajo esta semana y que, si no lo hace, informaré a la coordinadora. "
@@ -160,9 +162,9 @@ def _expected_b(person, address, place, phone):
 class SharedSurnameTests(unittest.TestCase):
     def test_problem_b_text_exact_output_in_every_language(self):
         expected = {
-            "Español": _expected_b("PERSONA", "DIRECCIÓN", "LUGAR", "TELÉFONO"),
-            "Euskera": _expected_b("PERTSONA", "HELBIDEA", "TOKIA", "TELEFONOA"),
-            "English": _expected_b("PERSON", "ADDRESS", "LOCATION", "PHONE"),
+            "Español": _expected_b("PERSONA", "DIRECCIÓN", "LUGAR", "TELÉFONO", "FECHA"),
+            "Euskera": _expected_b("PERTSONA", "HELBIDEA", "TOKIA", "TELEFONOA", "DATA"),
+            "English": _expected_b("PERSON", "ADDRESS", "LOCATION", "PHONE", "DATE"),
         }
         for lang, text in expected.items():
             self.assertEqual(anonymize(PROBLEM_B_TEXT, lang), text, lang)

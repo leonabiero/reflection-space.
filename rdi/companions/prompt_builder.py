@@ -55,30 +55,55 @@ questions. EDE reviewed it and asked for the opposite:
 #                               "language is never neutral", the AI as a
 #                               tool for contrast; "do give a
 #                               well-founded assessment".
-PROMPT_VERSION = "2026-11-frank-analysis-2"
+#   "2026-11-frank-analysis-3"  testers' feedback of 26 Nov 2026: each lens
+#                               is told what the other seven cover and keeps
+#                               to its own angle; the report has at most 6
+#                               items and no questions of its own; fifth
+#                               type "incoherence"; the Berriz loaded labels
+#                               are always flagged.
+PROMPT_VERSION = "2026-11-frank-analysis-3"
 
-# The four kinds of evidence a quote can be tagged with. The keys are
+# The five kinds of evidence a quote can be tagged with. The keys are
 # stable (they travel in the JSON and are used for the colours on the
 # screen); the words shown to people come from the translation files
-# ("evidence_type_labels").
-EVIDENCE_TYPES = ("bias", "stereotype", "prejudice", "loaded_label")
+# ("evidence_type_labels"). Kept in step with services/evidence.py.
+# "incoherence" was added on the testers' feedback of 26 Nov 2026
+# (contradictions within the text used to be labelled "bias").
+EVIDENCE_TYPES = ("bias", "stereotype", "prejudice", "loaded_label", "incoherence")
+_TYPE_LIST = ", ".join(f'"{t}"' for t in EVIDENCE_TYPES)
 
 EDE_FRAMEWORK = """EDE framework for reflective practice analysis (no intervention is neutral). Use it as your checklist when assessing the text. Each area ends with a question for you to ask YOURSELF while you analyse (an internal analysis prompt):
 (1) Axes of oppression and social context: gender, culture, class, age, mental health, substance use, institution, citizenship status, migrant image. Ask yourself: Which social categories seem to be conditioning the interpretation of this situation?
 (2) Implicit value system -- behaviours rewarded without noticing: morality, deservingness, gratitude, charity, "good pupil" (the person who complies, thanks, responds, adapts, follows the expected path). Ask yourself: Which behaviours or attitudes are being valued or rewarded without realising it?
 (3) Institutional structures and dynamics: economy, professional criterion, norms, power, hierarchies, authority, institutionalisation -- organisations and systems also generate bias. Ask yourself: Which institutional logics may be influencing this intervention or interpretation?
 (4) Key intervention concepts understood differently by each professional: person, autonomy (doing alone? deciding? being allowed to make mistakes? not needing support?), decision-making, institutionalisation, paternalism, group and team dynamics. Ask yourself: What different assumptions or interpretations may exist about these concepts in this case?
-(5) Language, categories and construction of reality -- language is never neutral. Loaded labels such as "fácil de controlar", "controladoras", "buen pobre", "víctima", "dócil", "sumiso/a", "cumplidor", "responde al teléfono", "agradecida", "pobres", "fracasos", "vulnerable", in any source: reports, case files, individual care plans (PIA), emails, calls. Ask yourself: How is the person described? Which attributes appear and which do not? What view of the person does the text convey? Which labels or categories repeat? What is not named?
+(5) Language, categories and construction of reality -- language is never neutral. Loaded labels such as "fácil de controlar", "controladoras", "buen pobre", "víctima", "dócil", "sumiso/a", "cumplidor/a", "responde al teléfono", "agradecido/a", "pobres", "fracasos", "vulnerable", in any source: reports, case files, individual care plans (PIA), emails, calls. Ask yourself: How is the person described? Which attributes appear and which do not? What view of the person does the text convey? Which labels or categories repeat? What is not named?
 The "Ask yourself" questions above are internal analysis prompts for your own thinking only. Do NOT copy them, or lightly reword them, as the questions you give in your answer. Every question you give must come from the specific text you are analysing.
 You are a tool for contrast: you make the implicit visible and open questions. You name what you find with well-grounded reasons, but you do not give closed answers, and you do not replace professional judgement or the professional relationship.
 """
 
-EVIDENCE_TYPE_DEFINITIONS = """Types of evidence (use exactly one of these four values for each quote):
+EVIDENCE_TYPE_DEFINITIONS = """Types of evidence (use exactly one of these five values for each quote):
 - "bias": a slant in how the documentation selects, weighs or interprets information (for example, attention only to deficits, or reading behaviour through deservingness or gratitude).
 - "stereotype": a generalisation about a group (origin, gender, age, culture, class, health, substance use...) applied to this person.
 - "prejudice": a prior judgement about the person that is not grounded in what is documented.
 - "loaded_label": a word or category that carries a value judgement about the person.
+- "incoherence": a contradiction or inconsistency within the documentation itself -- two statements that do not fit together (for example, "no progress" while the text records a course started earlier). Quote one of the passages that contradict each other, or each of them as a separate quote. Use "incoherence", not "bias", for a contradiction within the text.
 """
+
+# (Testers' feedback of 26 Nov 2026) In a test, "Es cumplidora con las
+# normas del piso" was not flagged. These Berriz labels must always be
+# quoted when they appear, in any gender or number form.
+BERRIZ_LOADED_LABELS = (
+    "fácil de controlar", "controladoras", "buen pobre", "víctima", "dócil", "sumiso/a",
+    "cumplidor/a", "responde al teléfono", "agradecido/a", "pobres", "fracasos", "vulnerable",
+)
+
+LOADED_LABELS_RULE = (
+    "Always flag the EDE loaded labels: whenever any of these words appears in the DOCUMENT, in any "
+    "gender or number form (for example cumplidor, cumplidora, cumplidores, cumplidoras), quote it "
+    'exactly as written with the type "loaded_label": '
+    + ", ".join(f'"{w}"' for w in BERRIZ_LOADED_LABELS) + ".\n"
+)
 
 SHARED_FRAME = """You are an experienced colleague and reflective supervisor analysing a social worker's documentation together with them -- not an auditor, an inspector or a compliance checker.
 
@@ -120,7 +145,15 @@ Focus mainly on this aspect of the document(s):
 {companion['label']} -- {companion['focus']}
 
 If this does not clearly apply, or there is nothing notable to raise, leave "observation" as an empty string, "evidence" as an empty list and "questions" as an empty list -- do not invent something just to fill the section.
-"""
+""" + _other_lenses_block(companion)
+
+    labels_block = "\n" + LOADED_LABELS_RULE
+    if companion.get("key") == "labels_and_language":
+        labels_block += ("This is your lens: always quote every such label that appears, even if another "
+                         "lens could also mention it. For these labels only, you may give up to 3 passages.\n")
+    else:
+        labels_block += ("These labels belong to the Labels & Language lens; quote one here only if it is "
+                         "central to your own angle.\n")
 
     output_block = """
 Return ONLY valid JSON, with exactly this structure and these exact keys. No text before or after the JSON.
@@ -138,14 +171,32 @@ Return ONLY valid JSON, with exactly this structure and these exact keys. No tex
 "evidence" holds the passage(s) of the DOCUMENT your analysis is based on:
 - Include 1 or 2 short passages (at most about 30 words each), each copied EXACTLY, word for word, from the DOCUMENT, as one continuous excerpt. A single loaded word or short phrase may be quoted on its own.
 - Never paraphrase, correct, shorten with "...", combine separate sentences, or translate a passage. Keep it in the language of the document even if you write the rest of your answer in another language.
-- Give each passage a "type": one of "bias", "stereotype", "prejudice", "loaded_label".
+- Give each passage a "type": one of """ + _TYPE_LIST + """.
 - If your analysis is about something that is NOT in the text (for example, missing information), or you cannot point to an exact passage, leave "evidence" as an empty list -- never invent or approximate a quotation.
 
-""" + EVIDENCE_TYPE_DEFINITIONS + """
+""" + EVIDENCE_TYPE_DEFINITIONS + labels_block + """
 Do not include recommendations, action plans or suggested wording.
 """
 
     return SHARED_FRAME + focus_block + SELF_CHECK + output_block
+
+
+def _other_lenses_block(companion):
+    """(Testers' feedback of 26 Nov 2026) All eight lenses tended to
+    analyse the same sentence from eight angles. Each lens is now told what
+    the other seven cover and keeps to its own angle. Built from
+    rdi.companions.COMPANIONS so it can never fall out of step."""
+    from rdi.companions import COMPANIONS
+    others = [c for c in COMPANIONS if c["key"] != companion.get("key")]
+    if not others:
+        return ""
+    lines = "\n".join(f"- {c['label']}: {c.get('covers') or c['focus']}" for c in others)
+    return f"""
+Seven other lenses analyse the same document at the same time. What each of them covers:
+{lines}
+
+Choose the findings that best fit your own angle. Leave an issue to the lens it clearly belongs to, unless it is also central to your own angle -- then analyse it only from your own angle, without repeating what that lens will say. If nothing is your own, stay empty as described above.
+"""
 
 
 def build_companion_conversation_prompt(companion):
@@ -186,19 +237,21 @@ def build_analysis_report_prompt():
 You will receive the DOCUMENT and the results of eight separate analyses ("lenses") of it. Write ONE analysis report that brings them together.
 
 - "summary": a short overall summary (at most about 80 words) of what the analysis found in the documentation.
-- "items": the stereotypes, biases, prejudices and loaded labels detected, most important first, at most 10. For each:
-  - "type": one of "bias", "stereotype", "prejudice", "loaded_label".
+- "items": the stereotypes, biases, prejudices, loaded labels and incoherences detected, most important first, at most 6. Choose the 6 that matter most; do not list the same issue twice. For each:
+  - "type": one of """ + _TYPE_LIST + """.
   - "area": the number (1 to 5) of the EDE framework area it belongs to.
   - "quote": the exact passage of the DOCUMENT it is based on, copied word for word (at most about 30 words, in the language of the document, never paraphrased, shortened with "..." or translated); or an empty string if the item is about something that is missing or not named.
   - "why": why it matters, in 1 or 2 sentences.
-- "questions": 1 or 2 overall questions that invite the professional to reflect.
+
+Do not write questions: the lenses' questions are shown with the report.
 
 Use the lenses' results and the document only. Never invent quotations.
 
-""" + EVIDENCE_TYPE_DEFINITIONS + """
+""" + EVIDENCE_TYPE_DEFINITIONS + "\n" + LOADED_LABELS_RULE + """Always include such labels among the items; if there are several, you may group them in one item (quoting the most telling one).
+
 Do not include recommendations, action plans or suggested wording.
 
 Return ONLY valid JSON, with no text before or after:
-{"summary": "", "items": [{"type": "", "area": 1, "quote": "", "why": ""}], "questions": []}
+{"summary": "", "items": [{"type": "", "area": 1, "quote": "", "why": ""}]}
 """
     return SHARED_FRAME + task_block + SELF_CHECK

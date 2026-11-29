@@ -12,6 +12,7 @@ from datetime import date
 from services.findings_ui import render_evidence, render_notes_form, md_escape
 from services.highlight import highlight_html, legend_html, plain_text_html, quote_html, type_badge_html
 from services.analysis_report import all_quotes as all_typed_quotes
+from services.analysis_report import area_text, gather_lens_questions, report_items
 from services.reflection_report_html import build_reflection_report_html
 from services.ai_text import as_text, as_text_items, as_text_list
 from services.reflection_service import continue_companion_conversation
@@ -598,6 +599,21 @@ with error_boundary(
             st.caption(T["rr_part_unreadable"])
             _report_problem(f"{section}: {type(exc).__name__}")
 
+    def _lens_questions(session):
+        """The questions of the lenses that found something, in card
+        order, each once (services/analysis_report.py)."""
+        try:
+            lists = []
+            for opportunity in build_conversation(session.opportunities):
+                if session.status_of(opportunity.trigger) != ReflectionSession.STATUS_FINDING:
+                    continue
+                if isinstance(opportunity.invitation, (list, tuple)):
+                    lists.append(opportunity.invitation)
+            return gather_lens_questions(lists)
+        except Exception as exc:
+            _report_problem(f"lens questions: {type(exc).__name__}")
+            return []
+
     def _render_analysis_report(session):
         """The analysis report on screen (shown first), then -- separate and
         optional, underneath it -- the "Download report" button. Shown,
@@ -618,6 +634,7 @@ with error_boundary(
             report = agreed_report or report
         types = T["evidence_type_labels"]
         areas = T["ar_area_names"]
+        lens_questions = _lens_questions(session)
         if report:
             # Each part is shown on its own: if one part cannot be read,
             # the rest of the report is still shown, with a short note,
@@ -630,10 +647,11 @@ with error_boundary(
             def _item(item):
                 with st.container(border=True):
                     # The type in words, in its colour (services/highlight.py).
-                    area = as_text(item.get("area"))
+                    # "· Área: Sistema de valores implícito" (no number;
+                    # testers' feedback of 26 Nov 2026).
                     st.markdown(
                         type_badge_html(item["type"], types.get(item["type"], item["type"])) + " · "
-                        + md_escape(areas.get(area, area)),
+                        + md_escape(area_text(item.get("area"), areas, T["ar_area_label"])),
                         unsafe_allow_html=True,
                     )
                     quote = as_text(item.get("quote"))
@@ -651,13 +669,19 @@ with error_boundary(
                     st.write(as_text(item.get("why")))
 
             def _questions():
-                if as_text_items(report.get("questions")):
+                # (Testers' feedback of 26 Nov 2026) The lenses' questions,
+                # gathered in card order without duplicates. The report no
+                # longer writes questions of its own; an older report's
+                # questions are not shown.
+                if lens_questions:
                     st.markdown(f"**{T['ar_questions_header']}**")
-                    _render_questions(report.get("questions"))
+                    _render_questions(lens_questions)
 
             _safe_part("summary", _summary)
-            items = report.get("items")
-            if isinstance(items, (list, tuple)) and items:
+            # At most 6, most important first (an older report may have
+            # up to 10; its first 6 are shown).
+            items = report_items(report)
+            if items:
                 st.markdown(f"**{T['ar_items_header']}**")
                 for item in items:
                     _safe_part("report item", _item, item)
@@ -682,22 +706,15 @@ with error_boundary(
         else:
             return
 
-        # Separate and optional: the printable page (anonymised text only).
-        lenses = []
-        for opportunity in build_conversation(session.opportunities):
-            if session.status_of(opportunity.trigger) != ReflectionSession.STATUS_FINDING:
-                continue
-            lenses.append({
-                "label": T["section_labels"].get(opportunity.trigger, opportunity.trigger),
-                "analysis": opportunity.focus,
-                "evidence": agreed_by_trigger.get(opportunity.trigger, opportunity.evidence),
-                "questions": as_text_list(opportunity.invitation) if isinstance(opportunity.invitation, (list, tuple)) else [],
-            })
+        # Separate and optional: the printable page. Since the testers'
+        # feedback of 26 Nov 2026 it holds only the report (summary,
+        # detected items, the lenses' questions) -- no cards and no
+        # highlighted text.
         try:
             page = build_reflection_report_html(
                 T, getattr(session, "reflection_lang", st.session_state.lang), session.case_ref,
-                date.today().strftime("%d/%m/%Y"), report, lenses, session.safe_text,
-                _typed_quotes(session), on_problem=_report_problem,
+                date.today().strftime("%d/%m/%Y"), report, lens_questions,
+                on_problem=_report_problem,
             )
         except Exception as exc:
             # Last safety net: the on-screen report stays; only the
@@ -713,11 +730,13 @@ with error_boundary(
 
     def _render_highlighted_text(session):
         """The ANONYMISED text with every exact quote highlighted, one
-        colour per type, with the type also in words and a legend."""
+        colour per type, with the type also in words and a legend.
+        Folded by default (testers' feedback of 26 Nov 2026), so the
+        screen is shorter; one click opens it."""
         if not session.safe_text:
             return
         quotes = _typed_quotes(session)
-        with st.expander(T["hl_header"], expanded=bool(quotes)):
+        with st.expander(T["hl_header"], expanded=False):
             st.caption(T["hl_intro"])
             if not quotes:
                 st.caption(T["hl_none_found"])

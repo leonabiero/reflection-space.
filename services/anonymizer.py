@@ -386,6 +386,10 @@ _ADDRESS_STOP_ES_EU = r"(?:con|y|desde|donde|junto|sol[oa]|para|pero|que|porque|
 _ADDRESS_BODY_EN = r"(?:(?!\s+%s\b)[^\n,.;!?:])+" % _ADDRESS_STOP_EN
 _ADDRESS_BODY_ES_EU = r"(?:(?!\s+%s\b)[^\n,.;!?:])+" % _ADDRESS_STOP_ES_EU
 
+# The start of a Spanish / Basque street address ("Calle", "C/", "Avda."...).
+_STREET_START = (r"(?:(?i:calle|avenida|avda|plaza|paseo|pasaje|camino|carretera|travesía|ronda|kalea|kale"
+                 r"|etorbidea|pasealekua)\b\.?|(?i:c/|av\.|pza\.))")
+
 _CONTEXTUAL_IDENTIFIER_PATTERNS = [
     # Person labels / introductions.
     (re.compile(r"\b(?:client|patient|child|mother|father|guardian|caregiver|named|name(?:d)?\s+as)\s*[:\-]?\s+(%s(?:\s+%s){0,3})\b" % (_NAME_TOKEN, _NAME_TOKEN)), "[PERSON]"),
@@ -403,7 +407,11 @@ _CONTEXTUAL_IDENTIFIER_PATTERNS = [
     (re.compile(r"\b(?:from|near|in|at|lives?\s+in|resides?\s+in|based\s+in)\s+(%s(?:\s+%s){0,3})(?=\s*[,.;:!?)]|\s+(?:and|but|who|where|which|was|is|has|had)\b|$)" % (_NAME_TOKEN, _NAME_TOKEN)), "[LOCATION]"),
     # Spanish places after residence / origin cues ("vive en Barakaldo",
     # "natural de Getxo", "empadronada en Basauri").
-    (re.compile(r"\b(?i:vive|viven|reside|residen|residente|vecin[oa]|natural|procedente|empadronad[oa]s?|nacid[oa])\s+(?i:en|de)\s+(%s(?:\s+%s){0,3})\b" % (_NAME_TOKEN, _NAME_TOKEN)), "[LOCATION]"),
+    # (December 2026) Not when a street follows ("vive en Calle Mayor 5",
+    # "reside en C/ Mayor, 5"): that is an address, left to the address
+    # rule below so the street and its number are hidden together (before,
+    # "Calle Mayor" became [LOCATION] and the "5" stayed visible).
+    (re.compile(r"\b(?i:vive|viven|reside|residen|residente|vecin[oa]|natural|procedente|empadronad[oa]s?|nacid[oa])\s+(?i:en|de)\s+(?!%s)(%s(?:\s+%s){0,3})\b" % (_STREET_START, _NAME_TOKEN, _NAME_TOKEN)), "[LOCATION]"),
     # Explicit address labels and natural-language residence/address phrases.
     # (November 2026) The address ends where a new piece of information
     # starts ("lives at 14 River Road with her two children"), so the
@@ -432,7 +440,18 @@ _ADDRESS_UNIT_RE = re.compile(
         rf"|(?i:izquierda|izqda{_ABBR_DOT}|izda{_ABBR_DOT}|izq{_ABBR_DOT}|derecha|dcha{_ABBR_DOT}|drcha{_ABBR_DOT}|centro|ezkerra|eskuina|ezk{_ABBR_DOT}|esk{_ABBR_DOT}))?"
         rf"|\d+\.\s*(?i:ezkerra|eskuina|ezk{_ABBR_DOT}|esk{_ABBR_DOT})"
         r"|(?i:bajo|entresuelo|ático|atico)(?!\w)"
-        r"|(?i:piso|puerta|escalera|esc\.|portal|solairua|atea|flat|apartment|apt\.?)\s+[\wºª]+))+"
+        r"|(?i:piso|puerta|escalera|esc\.|portal|solairua|atea|flat|apartment|apt\.?)\s+[\wºª]+"
+        # (December 2026, testers' feedback of 26 Nov 2026) The house
+        # number after a comma: "[ADDRESS], 5", "[ADDRESS], nº 5",
+        # "[ADDRESS], 5B", "[ADDRESS], 5-2B", "[ADDRESS], número 5" (then
+        # any floor or door, as above). Only when the number ends the
+        # address -- followed by the end, punctuation, a floor or a door --
+        # so "[ADDRESS], 5 personas viven allí" keeps "5 personas".
+        r"|(?:(?i:n[º°o]\.?|núm\.?|num\.?|número|numero|zenbakia)\s*)?\d{1,3}(?:[A-Z]|\s?[A-Z](?!\w))?"
+        r"(?:\s*[-/]\s*\d{0,3}[A-Za-z]?)?"
+        r"(?=\s*(?:$|[,.;:!?)\n]|\d+\s*\.?\s*[ºª°]"
+        r"|(?i:bajo|entresuelo|ático|atico|izquierda|izqda|izda|izq|derecha|dcha|drcha|centro|piso|puerta"
+        r"|escalera|esc|portal|ezkerra|eskuina|ezk|esk|solairua|atea|flat|apartment|apt)(?!\w)))))+"
     )
 
 # The complete identifier label must end at a word boundary. In particular,
@@ -558,6 +577,32 @@ _DATE_RE = re.compile(
 # (26 November 2026, EDE testers) Dates written year first, as forms and
 # exported files often do: "1989/11/19", "1966-02-02", "2024.05.03".
 _YEAR_FIRST_DATE_RE = re.compile(r"(?<![\w/.\-])(?:19|20)\d{2}([/.\-])(?:0?[1-9]|1[0-2])\1(?:0?[1-9]|[12]\d|3[01])(?![\w/\-]|\.\d)")
+# (December 2026, testers' feedback of 26 Nov 2026) Day and month WITHOUT a
+# year are dates too: "12 de noviembre", "azaroaren 12an", "12 November",
+# "November 12th" (and "November 12, 2025"). Applied after the full-date
+# rules above, so full dates are hidden exactly as before. English month
+# names must start with a capital letter ("5 may attend" is not a date).
+_DAY_MONTH_RE = re.compile(
+    r"\b(?:\d{1,2}\s+de\s+(?i:enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)"
+    r"|(?i:urtarrilaren|otsailaren|martxoaren|apirilaren|maiatzaren|ekainaren|uztailaren|abuztuaren|irailaren|urriaren|azaroaren|abenduaren)\s+\d{1,2}(?i:ean|an|a)?"
+    r"|\d{1,2}(?:st|nd|rd|th)?\s+(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?"
+    r"|(?:January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?\s+\d{1,2}(?:st|nd|rd|th)?(?:,?\s+(?:19|20)\d{2})?)\b"
+)
+# A street named after a date ("Plaza 2 de Mayo", "calle Dos de Mayo") is an
+# address, not a date: it is left for the address rule, so the street and
+# its number are hidden together as the address.
+_STREET_BEFORE_RE = re.compile(
+    r"(?:\b(?i:calle|avenida|avda|plaza|paseo|pasaje|camino|carretera|barrio|travesía|ronda|kalea|kale|etorbidea|pasealekua|auzoa)\.?"
+    r"|(?<!\w)(?i:c/|av\.|pza\.))\s*(?:(?i:de|del|de\s+la|de\s+los)\s+)?$"
+)
+
+
+def _hide_day_month_dates(text: str) -> str:
+    def repl(m):
+        if _STREET_BEFORE_RE.search(text[max(0, m.start() - 30):m.start()]):
+            return m.group(0)
+        return "[DATE]"
+    return _DAY_MONTH_RE.sub(repl, text)
 _PHONE_RE = re.compile(
     r"(?<!\w)(?:\+\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-])?\d{3,4}[\s.-]\d{3,4}(?:[\s.-]\d{2,4})?(?!\w)"
 )
@@ -1838,6 +1883,7 @@ def _anonymize_core(text: str, people: "PersonNumbers" = None) -> str:
     safe = _IBAN_RE.sub("[ID]", safe)
     safe = _DATE_RE.sub("[DATE]", safe)
     safe = _YEAR_FIRST_DATE_RE.sub("[DATE]", safe)
+    safe = _hide_day_month_dates(safe)
     # (18 November 2026) Sensitive personal details, BEFORE names, so that
     # "Bildu" or a sentence-initial "Gay" gets its own label, not [PERSON].
     safe = _replace_special_categories(safe)

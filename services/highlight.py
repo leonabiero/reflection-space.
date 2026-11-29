@@ -4,7 +4,7 @@ Highlighted text (November 2026, EDE)
 
 Shows the ANONYMISED text with every exact evidence quote highlighted,
 one colour per type of evidence (bias, stereotype, prejudice, loaded
-label). Used on the results screen (pages/reflection_space.py) and in the
+label, incoherence). Used on the results screen (pages/reflection_space.py) and in the
 downloadable report (services/reflection_report_html.py).
 
 Rules:
@@ -47,13 +47,27 @@ from services.evidence import locate_quote, EVIDENCE_TYPES
 # text (TEXT_ON_COLOUR), so every type looks exactly the same on the dark
 # screen, a light screen and paper. Contrast between the dark text and
 # each background is at least 4.5:1 (checked in tests/test_highlight.py).
+#
+# December 2026 (testers' feedback of 26 Nov 2026): fifth type
+# "incoherence" (contradictions within the text) in clear GREEN, with a
+# wavy underline, so it differs from the other four by colour AND by line.
 TEXT_ON_COLOUR = "#111111"
 TYPE_STYLES = {
     "bias": ("#FFD60A", "solid", "#C9A200"),
     "stereotype": ("#7CC4F2", "dashed", "#1D72B8"),
     "prejudice": ("#EF4444", "double", "#B91C1C"),
     "loaded_label": ("#B794F6", "dotted", "#6D28D9"),
+    "incoherence": ("#4ADE80", "wavy", "#15803D"),
 }
+
+
+def _underline_css(underline, colour):
+    """The underline of a highlight. A wavy line cannot be drawn as a
+    border, so it is drawn as a text underline instead (also printed)."""
+    if underline == "wavy":
+        return (f"text-decoration:underline wavy {colour};text-decoration-thickness:2px;"
+                "text-underline-offset:3px;")
+    return f"border-bottom:3px {underline} {colour};"
 
 # Asks the browser to print the colours exactly as shown (browsers leave
 # background colours out of printouts unless told otherwise). Used in the
@@ -89,7 +103,7 @@ def quote_html(quote, kind):
     background, underline, colour = TYPE_STYLES[kind]
     return (
         f'«<mark style="background:{background};color:{TEXT_ON_COLOUR};padding:0 2px;'
-        f'border-bottom:3px {underline} {colour};border-radius:2px;">'
+        f'{_underline_css(underline, colour)}border-radius:2px;">'
         f'{escape(quote)}</mark>»'
     )
 
@@ -116,7 +130,7 @@ def _mark(fragment, kind, label):
     background, underline, colour = TYPE_STYLES[kind]
     return (
         f'<mark style="background:{background};color:{TEXT_ON_COLOUR};padding:0 2px;'
-        f'border-bottom:3px {underline} {colour};border-radius:2px;">'
+        f'{_underline_css(underline, colour)}border-radius:2px;">'
         f'{escape(fragment)}</mark>'
         f'<span style="font-size:0.72em;font-weight:600;background:{background};'
         f'color:{TEXT_ON_COLOUR};border:1px solid {colour};'

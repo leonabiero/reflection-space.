@@ -173,7 +173,7 @@ class LensOutputTests(unittest.TestCase):
             self.assertIn(key, prompt)
 
     def test_version_was_bumped(self):
-        self.assertEqual(pb.PROMPT_VERSION, "2026-11-frank-analysis-2")
+        self.assertEqual(pb.PROMPT_VERSION, "2026-11-frank-analysis-3")
         self.assertEqual(pta.PROMPT_VERSION, "2026-11-text-patterns-4")
 
 
@@ -191,9 +191,14 @@ class ChatTests(unittest.TestCase):
 class ReportPromptTests(unittest.TestCase):
     def test_report_asks_for_the_agreed_shape(self):
         prompt = pb.build_analysis_report_prompt()
-        for key in ('"summary"', '"items"', '"type"', '"area"', '"quote"', '"why"', '"questions"'):
+        for key in ('"summary"', '"items"', '"type"', '"area"', '"quote"', '"why"'):
             self.assertIn(key, prompt)
-        self.assertIn("1 or 2 overall questions", prompt)
+        # December 2026 (testers' feedback): at most 6 items, most
+        # important first, and no questions of its own.
+        self.assertIn("most important first, at most 6", prompt)
+        self.assertIn("Do not write questions", prompt)
+        self.assertNotIn('"questions"', prompt)
+        self.assertNotIn("1 or 2 overall questions", prompt)
         self.assertIn("Never invent quotations", prompt)
 
 

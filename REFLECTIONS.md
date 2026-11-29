@@ -1,5 +1,49 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## Update after the testers' feedback of 26 November 2026 (December 2026)
+
+EDE's testers (Alexander, Markel, Anne); direction approved by the project
+lead. Nothing new is saved; what is saved is unchanged.
+
+**What the professional sees:**
+- **Lenses:** each lens is told what the other seven cover and keeps to
+  its own angle, so the eight cards no longer analyse the same sentence
+  eight times. A lens with nothing of its own stays empty.
+- **Analysis report:** a short summary; "Lo que se ha detectado" with at
+  most **6** items, most important first; then the **lenses' questions**
+  gathered under one heading, in card order, each once. The report no
+  longer writes questions of its own.
+- **Download:** only the report (summary, detected items, lens questions).
+  The eight cards and the highlighted text are no longer in it.
+- **"Texto con señales destacadas"** stays, but is folded by default.
+- **New type "Incoherencia"** (EU "Inkoherentzia", EN "Inconsistency"):
+  contradictions within the text, shown in green with a wavy underline
+  and its own legend entry. They used to be labelled "Sesgo".
+- **Area:** shown by name, "· Área: Sistema de valores implícito" (no
+  number), on screen and in the download.
+- **Berriz loaded labels** ("cumplidor/a", "dócil", "vulnerable"…) are
+  always flagged when they appear, in any gender or number form.
+- **Reminder sentence:** "Este análisis apoya tu reflexión; decidir si
+  cambias algo en la documentación depende de tu criterio profesional."
+
+**Anonymiser** (everything else unchanged):
+- The house number goes with the street: "C/ Mayor, 5", "Calle Mayor,
+  nº 5", "Calle Mayor, 5B", "vive en Calle Mayor 5" → only the address
+  placeholder (floor and door as before). A number that is not a house
+  number stays ("Calle Mayor, 5 personas viven allí").
+- Day and month without a year are hidden as a date: "12 de noviembre",
+  "azaroaren 12an", "12 November", "November 12th".
+- A street named after a date ("Plaza 2 de Mayo") is hidden as an address.
+- Checked old against new over all 70 demo texts in the three placeholder
+  languages: no differences (the demo texts have neither case).
+- Still not detected (unchanged): English addresses written number first
+  ("5 Main Street") without "address" or "lives at" before them.
+
+Results that were open on screen when the new version went live still
+display: an older report shows its first 6 items and the lenses' questions
+instead of its own. Tests: `test_testers_feedback_26nov.py`,
+`test_anonymizer_house_numbers_and_dates.py`.
+
 ## 30 November 2026 update — Rate removed; ratings kept and erased with their reflection
 
 Product owner's decision: there is no Rate button any more.
