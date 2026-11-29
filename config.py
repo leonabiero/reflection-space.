@@ -190,7 +190,7 @@ REQUEST_DEDUP_TTL_MINUTES = int(os.getenv("REQUEST_DEDUP_TTL_MINUTES", "10"))
 
 # Default page size used ONLY when a caller of one of the newly
 # paginated read functions (see Change 4 -- get_audit_log(),
-# get_completed_drafts(), get_all_feedback(), get_pending_deletions())
+# get_completed_drafts(), get_pending_deletions())
 # explicitly opts into pagination without specifying their own limit.
 # It is NOT applied automatically -- every one of those functions still
 # defaults its own `limit` parameter to None (meaning "return
@@ -224,13 +224,9 @@ DEFAULT_PAGE_LIMIT = int(os.getenv("DEFAULT_PAGE_LIMIT", "100"))
 # documents are shown at once in the "All dates" view.
 CASE_HISTORY_MAX_RESULTS = int(os.getenv("CASE_HISTORY_MAX_RESULTS", "500"))
 
-# CASE_HISTORY_FEEDBACK_MAX_RESULTS: how many of the most recent
-# individual feedback entries (rating + comment) are listed at once.
-# The average rating shown above the list is unaffected by this cap --
-# see services/feedback_store.get_feedback_summary(), which computes
-# the true organisation-wide average directly in PostgreSQL rather than
-# from whichever feedback rows happen to be loaded on screen.
-CASE_HISTORY_FEEDBACK_MAX_RESULTS = int(os.getenv("CASE_HISTORY_FEEDBACK_MAX_RESULTS", "200"))
+# (30 November 2026: CASE_HISTORY_FEEDBACK_MAX_RESULTS, which limited a
+# list of usefulness ratings, was removed together with the Rate feature.
+# Ratings saved earlier stay in the database.)
 
 # ---------------------------------------------------------------------
 # Production error email alerts (services/email_alert.py)

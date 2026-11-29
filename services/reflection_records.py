@@ -803,8 +803,9 @@ def delete_reflection(run_id, actor_name, actor_role):
 def _erase_runs(cursor, run_ids):
     """Erase reflections for good, inside the caller's transaction: the
     run, its observations and the professional's notes on them (ON DELETE
-    CASCADE), its saved texts, the journal entries recorded under its code, and any old pattern left
-    with no observations at all.
+    CASCADE), its saved texts, the journal entries recorded under its code,
+    its step timings, any usefulness rating saved with its code, and any
+    old pattern left with no observations at all.
     Returns the codes erased."""
     ids = [int(i) for i in run_ids if i]
     if not ids:
@@ -821,6 +822,14 @@ def _erase_runs(cursor, run_ids):
         # Its Reflect step timings go with it (services/reflection_timing.py).
         from services.reflection_timing import erase_timings_for_codes
         erase_timings_for_codes(cursor, codes)
+        # 30 November 2026: any usefulness rating saved with this
+        # reflection's code (the Rate feature was removed that day; the
+        # ratings saved earlier are kept, and go with their reflection).
+        # The rating row holds the reflection code in its historical
+        # `draft_ids` column.
+        cursor.execute("SELECT to_regclass('feedback')")
+        if cursor.fetchone()[0] is not None:
+            cursor.execute("DELETE FROM feedback WHERE draft_ids = ANY(%s)", (codes,))
     cursor.execute("DELETE FROM reflection_runs WHERE id = ANY(%s)", (ids,))
     # A pattern left with no observations at all loses its explanation
     # too (same rule as findings_store.delete_runs_for_drafts).

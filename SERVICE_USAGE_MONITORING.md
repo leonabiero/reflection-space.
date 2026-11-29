@@ -301,8 +301,9 @@ of the cards and the report, and the cost per reflection do not change.**
   lenses until the report has finished, then freed (`report_task` in
   `rdi/orchestrator.py`). The practitioner's report retry takes no place,
   as before.
-- **Rate** now sits just above "Finish reflection". It appears once the
-  report has arrived or failed (product owner's decision).
+- **Rate** sat just above "Finish reflection" and appeared once the report
+  had arrived or failed. *(Removed completely on 30 November 2026; see
+  below.)*
 - **Finish** while the report is pending works, with a note that the
   report will not be seen. The report is completed once and its result is
   dropped. The save never depended on the screen.
@@ -417,3 +418,39 @@ minute would be a cheap Batch 3 improvement.
 - `tests/test_daily_cleanup_postgres.py` (real database)
 - `tests/test_db_pool_health_stamp.py`
 - `tests/test_live_progress_texts.py`
+
+## 30 November 2026 — the automatic checks stop when nothing is pending
+
+**The problem.** After a reflection had fully finished, Streamlit's
+"running / Stop" sign blinked every 2 seconds, forever. The report area
+kept its "check again" timer until the next click, so it went on checking
+even though there was nothing left to wait for.
+
+**The fix:**
+- **One rule** (`ReflectionSession.needs_live_refresh`): something is
+  pending only while the report, its single retry or the save is still
+  being worked on. The lens stage already had its own rule.
+- **The report area switches itself off.** When a check finds nothing
+  pending, the page reloads **once**. The reloaded page draws the area
+  without a timer, so there are no more automatic checks, no server work
+  and no running sign.
+- **The progress panel** already reloaded once when the lenses finished.
+- **Finish, a new reflection, or another page** all reload into a screen
+  with no self-refreshing part.
+- **While something is pending,** the running sign is hidden by a small
+  style rule. The page shows its own "working" message meanwhile. The rule
+  is drawn only on page runs where something is pending, so the sign comes
+  back normally afterwards. It uses only Streamlit 1.47.1, with no new
+  library.
+
+**Checked:**
+- `tests/test_live_refresh_stops.py` runs the real screen in Streamlit's
+  test runner. The checks are on while lenses, the report, the retry or the
+  save are pending, and off after the report arrives or fails, the retry
+  finishes, Finish is pressed or a new reflection starts.
+- A throw-away browser test (outside the project) confirmed that text
+  half-typed in a box survives the one reload, and that nothing runs
+  afterwards.
+
+**Rate removed.** Nothing on this page depended on ratings. The cost, the
+usage figures and the stopwatch are unchanged.

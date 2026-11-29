@@ -1,5 +1,26 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## 30 November 2026 update — Rate removed; ratings kept and erased with their reflection
+
+Product owner's decision: there is no Rate button any more.
+
+**What happens to the ratings already saved:**
+- They stay in the `feedback` table. Nothing was dropped: no table and no
+  column.
+- They are erased by **Erase all data**, as before.
+- **New:** they are also erased with their reflection
+  (`reflection_records._erase_runs`), in the same database step. This
+  covers an author deleting their own reflection and the System
+  Administrator deleting one. Before this change a deleted reflection's
+  rating stayed in the database.
+- Very old ratings from the earlier document design are linked to old
+  document numbers, not to a reflection. They stay until **Erase all
+  data**.
+
+**Also changed the same day:** after **Reflect**, the self-refreshing parts
+of the screen now stop as soon as nothing is pending, so Streamlit's
+running sign no longer blinks forever.
+
 ## 29 November 2026 update — cards first, report after (Batch 2)
 
 After **Reflect**, the 8 cards now appear as soon as the lenses finish
@@ -65,7 +86,8 @@ a text, two workers pasting the same shared report).
   languages). It never says who saved it first, or when.
 - **Still recorded for a duplicate:** the AI cost and usage records (the AI
   calls still happen), the activity count of reflections generated
-  (`reflections` table, Service Costs) and the optional usefulness rating.
+  (`reflections` table, Service Costs) and the optional usefulness rating
+  (removed on 30 November 2026).
   The Anthropic cost of a reflection is unchanged.
 - **How it is detected:** a coded one-way fingerprint (SHA-256) of the tidied
   text (`services/text_fingerprint.py`), stored in
@@ -313,7 +335,9 @@ under **Recently deleted** with **Restore**; after that
 the run, its observations, the author's notes, its anonymised text and its
 journey entries (run when My Reflection or Reflection History is opened).
 Only the author can delete or restore their own reflection; every step is
-written to the audit log. Usefulness ratings (1–5 stars) are kept.
+written to the audit log. Usefulness ratings (1–5 stars) were kept at the
+time; since 30 November 2026 a rating saved with the reflection's code is
+erased together with it (see the update at the top).
 
 The privacy wording on My Reflection and in Help was corrected: notes and
 explorations are private, but saved observations (and their anonymised text)
@@ -422,7 +446,8 @@ Agreed with the EDE Fundazioa team in October 2026. This replaces the earlier
    optional short conversations, private notes. "Finish reflection" ends it
    in one click. *(Since 15 November 2026 there is no feedback step: rating
    the reflection is optional, through the small "Rate" button in the
-   top-right corner of the results, and nothing depends on it.)*
+   top-right corner of the results, and nothing depends on it. Since
+   30 November 2026 there is no Rate button at all.)*
 
 When the professional finishes (or starts again, or logs out) the case text
 is cleared from the screen. *(Since 10 November 2026 the original text is also

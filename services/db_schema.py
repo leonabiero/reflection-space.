@@ -192,7 +192,12 @@ def ensure_schema():
                 # -- it is harmless and left alone; nothing in the app
                 # references it anymore.
 
-                # --- services/feedback_store.py: feedback ---
+                # --- feedback: usefulness ratings. The Rate feature (and
+                # services/feedback_store.py) was removed on 30 November
+                # 2026; the table and the ratings saved earlier are KEPT.
+                # They are erased with their reflection
+                # (reflection_records._erase_runs) and by "Erase all data"
+                # (services/data_reset.py). ---
                 c.execute("""
                 CREATE TABLE IF NOT EXISTS feedback (
                     id SERIAL PRIMARY KEY,

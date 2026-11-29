@@ -27,7 +27,7 @@ Four roles, each with different screens available to them:
 - **Social Worker** — reflects on cases on the spot, uses the AI reflection companion
 - **Supervisor** and **Programme Manager** — same as Social Worker, plus the
   Manager area: Pattern Review (AI reports on patterns in how cases are
-  written, and the average usefulness rating). Since 18 November 2026 a
+  written). Since 18 November 2026 a
   manager who has downloaded a report can delete it, or all saved reports,
   after an "Are you sure?" step; reports are shared, so a deleted report is
   gone for the whole management team (see `PATTERNS.md`)
@@ -96,7 +96,8 @@ At the product owner's request the app was trimmed to what the pilot needs:
   individual ratings, comments or who gave them.
 - **15 November 2026:** Rating a reflection is optional, through a small
   "Rate" button in the corner of the results; "Finish reflection" no longer
-  leads to a feedback step.
+  leads to a feedback step. *(30 November 2026: the Rate feature was
+  removed completely — see "Rate removed" below.)*
 - **15 November 2026 (later the same day): Pattern Review redesigned.**
   Patterns are looked for in what social workers write, not in the AI's
   output: the saved original texts, anonymised again before the AI reads
@@ -177,8 +178,8 @@ Requested by the EDE project team and approved by the project leads:
   click instead of about 18 s.
 - The analysis report follows underneath with *"Preparing the analysis
   report…"*, and its quotes are then added to the highlighting.
-- **Rate** sits just above "Finish reflection" and appears once the report
-  has arrived or failed.
+- *(Rate sat just above "Finish reflection" until it was removed on
+  30 November 2026.)*
 
 **How it works:**
 - The lenses, the save and the report run in a background job
@@ -196,6 +197,32 @@ Requested by the EDE project team and approved by the project leads:
 
 Content, cost, prompts and what is saved are unchanged. See
 `SERVICE_USAGE_MONITORING.md` and `REFLECTIONS.md`.
+
+## 30 November 2026: the running sign stops, and Rate removed
+
+**The automatic checks stop when nothing is pending.**
+
+The progress panel and the report area refresh on their own only while
+something is still pending: the lenses, the report, its retry or the save.
+
+As soon as everything has finished or failed, the page reloads once. After
+that, nothing refreshes, there is no server work, and Streamlit's
+"running / Stop" sign no longer blinks. While something is pending, that
+sign is hidden, because the page already shows its own "working" message;
+it comes back afterwards.
+
+**Rate removed (product owner's decision).**
+
+There is no Rate button any more, and Pattern Review no longer shows the
+average rating.
+
+Ratings saved earlier are **kept** in the `feedback` table, and no table or
+column was removed. They are still erased by "Erase all data", and since
+this change also when their reflection is erased. The demo app no longer
+loads fictional ratings.
+
+See `REFLECTIONS.md` and `SERVICE_USAGE_MONITORING.md`. Tests:
+`test_live_refresh_stops.py`, `test_rate_removed.py`.
 
 ## Demonstrations (17 November 2026)
 
@@ -297,7 +324,7 @@ Tests are organised by what they guard:
   - a click during the report never loses it or pays twice;
   - the one retry policy and its time limits;
   - the self-refreshing parts make no database call;
-  - Rate appears only after the report;
+  - (until 30 November 2026) Rate appeared only after the report;
   - the once-a-day clean-up still clears expired texts;
   - fewer repeated connection checks;
   - the new texts exist in three languages.

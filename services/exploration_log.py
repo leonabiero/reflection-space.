@@ -62,8 +62,8 @@ logger = get_logger(__name__)
 #   fixed cap (HISTORY_LIMIT = 50) from pages/growth_dashboard.py;
 #   get_aggregated_theme_counts() must read every matching row to
 #   compute an accurate aggregate count, so it is intentionally not
-#   paginated, same reasoning as get_feedback_summary() in
-#   services/feedback_store.py.)
+#   paginated (the same reasoning the old ratings summary used; it was
+#   removed with the Rate feature on 30 November 2026).)
 # ---------------------------------------------------------------------
 
 
@@ -96,8 +96,7 @@ def log_exploration(case_ref, trigger, turn_count, explored_by="", explored_by_r
     Reliability-hardening pass (September pilot): guarded against the
     same reflection/opportunity being logged twice due to a rerun or
     repeated cleanup call (see pages/reflection_space.py's _clear_all()
-    -- the function that calls this). Same database-level approach as
-    services/feedback_store.py:save_feedback() -- see
+    -- the function that calls this). Database-level protection -- see
     services/request_dedup.py for the full design.
     """
     request_id = request_dedup.fingerprint(

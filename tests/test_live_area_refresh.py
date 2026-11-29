@@ -58,7 +58,7 @@ def _called_names(node):
 class OnlyThePanelsRefreshTests(unittest.TestCase):
     def test_the_refreshing_parts_are_fragments(self):
         self.assertIn("st.fragment(run_every=PROGRESS_REFRESH_SECONDS)(_render_progress_panel)()", PAGE)
-        self.assertIn("st.fragment(run_every=REPORT_REFRESH_SECONDS)(_render_live_area)()", PAGE)
+        self.assertIn("st.fragment(run_every=REPORT_REFRESH_SECONDS)(_render_live_area_polling)()", PAGE)
         self.assertIn("PROGRESS_REFRESH_SECONDS = 1", PAGE)
         self.assertIn("REPORT_REFRESH_SECONDS = 2", PAGE)
 
@@ -76,8 +76,8 @@ class OnlyThePanelsRefreshTests(unittest.TestCase):
     def test_refresh_functions_make_no_database_call(self):
         # The functions a refresh runs, and the helpers they call to pick up
         # the job's results.
-        for name in ("_render_progress_panel", "_render_live_area", "_sync_session",
-                     "_apply_save_outcome", "_record_report_timing"):
+        for name in ("_render_progress_panel", "_render_live_area", "_render_live_area_polling",
+                     "_sync_session", "_apply_save_outcome", "_record_report_timing"):
             called = _called_names(_function(name))
             for forbidden in FORBIDDEN_IN_REFRESH:
                 self.assertNotIn(forbidden, called, f"{name} calls {forbidden}")
@@ -147,23 +147,15 @@ class OnlyThePanelsRefreshTests(unittest.TestCase):
         fake_st.progress.assert_called_once_with(5 / 8)
 
 
-class RateTests(unittest.TestCase):
-    def test_rate_is_shown_only_once_the_report_has_arrived_or_failed(self):
+class ReportAreaTests(unittest.TestCase):
+    def test_pending_note_above_finish_and_no_rate(self):
+        # 30 November 2026: the Rate feature was removed.
         live = _source("_render_live_area")
         self.assertIn("if report_pending:", live)
-        pending_branch = live[live.index("if report_pending:"):live.index("else:", live.index("if report_pending:"))]
-        self.assertIn('T["rs_finish_report_pending_note"]', pending_branch)
-        self.assertNotIn("_render_feedback_popover", pending_branch)
-        after_else = live[live.index("else:", live.index("if report_pending:")):]
-        self.assertIn("_render_feedback_popover(session)", after_else.split("\n")[1])
-
-    def test_rate_is_no_longer_in_the_top_corner(self):
-        # Called in one place only: the report area, above Finish.
-        calls = PAGE.count("_render_feedback_popover(session)") - PAGE.count("def _render_feedback_popover(session)")
-        self.assertEqual(calls, 1)
-        live = _source("_render_live_area")
-        self.assertLess(live.index("_render_feedback_popover(session)"), live.index('T["rs_finish_button"]'))
-        self.assertIn('st.popover(T["rs_feedback_popover_button"]', PAGE)
+        self.assertIn('T["rs_finish_report_pending_note"]', live)
+        self.assertLess(live.index('T["rs_finish_report_pending_note"]'), live.index('T["rs_finish_button"]'))
+        self.assertNotIn("feedback_popover", PAGE)
+        self.assertNotIn("st.popover(", PAGE)
 
     def test_report_pending_means_preparing_message_and_no_download(self):
         body = _source("_render_analysis_report")

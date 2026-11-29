@@ -9,7 +9,6 @@ from services import pattern_text_store, pattern_text_analysis
 from services.pattern_report_html import build_report_html, period_phrase
 from services.db_time import display_datetime, now_utc
 from services import reflection_records
-from services.feedback_store import get_feedback_summary
 from services.confirm_state import is_confirming, start_confirming, clear_confirming
 from config import (
     PATTERN_MIN_MONTHS, PATTERN_MAX_MONTHS, PATTERN_DEFAULT_MONTHS,
@@ -32,7 +31,8 @@ from config import (
 # report, which is saved with its date and period.
 #
 # Since 15 November 2026 this is the only page in Manager mode (Case
-# History was removed), so it also shows the average usefulness rating.
+# History was removed). (It also showed the average usefulness rating
+# until the Rate feature was removed on 30 November 2026.)
 #
 # Hard rules this page must never break:
 #   - Managers see the REPORT only: never a text, a quotation, a
@@ -77,18 +77,9 @@ with error_boundary(
         st.info(T["patterns_no_access"])
         st.stop()
 
-    # Usefulness rating (moved here on 15 November 2026 when Case History
-    # was removed): the AVERAGE only, never individual ratings, comments or
-    # who gave them. Best effort -- never blocks the page.
-    try:
-        rating = get_feedback_summary()
-        rated = sum(rating["distribution"].values())
-    except Exception:
-        rating, rated = None, 0
-    if rated:
-        st.caption(T["pr_rating_line"].format(average=f"{rating['average']:.1f}", count=rated))
-    else:
-        st.caption(T["pr_rating_none"])
+    # (30 November 2026: the average usefulness rating line that used to sit
+    # here was removed together with the Rate feature, at the product
+    # owner's decision.)
 
     st.info(T["pr_intro"])
 

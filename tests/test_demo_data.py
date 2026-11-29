@@ -155,9 +155,8 @@ ADMIN = "System Administrator"
 # ---------------------------------------------------------------------
 class DemoTextTests(unittest.TestCase):
     def setUp(self):
-        from services.demo_texts import DEMO_TEXTS, DEMO_RATINGS
+        from services.demo_texts import DEMO_TEXTS
         self.texts = DEMO_TEXTS
-        self.ratings = DEMO_RATINGS
 
     def test_between_60_and_80_texts_mostly_spanish_some_basque(self):
         self.assertTrue(60 <= len(self.texts) <= 80, len(self.texts))
@@ -200,24 +199,21 @@ class DemoTextTests(unittest.TestCase):
                      "sertralina", "eskizofrenia"):
             self.assertIn(word, joined)
 
-    def test_twenty_ratings_from_one_to_five(self):
-        self.assertEqual(len(self.ratings), 20)
-        for days_ago, rating, author in self.ratings:
-            self.assertTrue(1 <= rating <= 5)
-            self.assertTrue(0 <= days_ago <= 13 * 31)
-            self.assertTrue(author.startswith("ts"))
+    def test_no_fictional_ratings_any_more(self):
+        # 30 November 2026: the Rate feature was removed, and with it the
+        # 20 fictional ratings.
+        from services import demo_texts
+        self.assertFalse(hasattr(demo_texts, "DEMO_RATINGS"))
 
     def test_every_planned_row_is_marked_as_demo(self):
         from services import demo_data
         now = datetime(2026, 11, 17, 12, tzinfo=timezone.utc)
-        texts, ratings = demo_data.planned_rows(now)
+        texts = demo_data.planned_rows(now)
         self.assertEqual(len(texts), len(self.texts))
         for row in texts:
             self.assertTrue(row["author"].startswith("demo:"))
             self.assertLess(row["created_at"], now)
             self.assertGreater(row["created_at"], now - timedelta(days=13 * 31 + 1))
-        for row in ratings:
-            self.assertTrue(row["author"].startswith("demo:"))
 
 
 # ---------------------------------------------------------------------
@@ -276,18 +272,16 @@ class DatabaseLabelTests(unittest.TestCase):
 class LoadAndRemoveTests(unittest.TestCase):
     def test_loading_works_only_in_the_demo_app_on_the_demo_database(self):
         from services import demo_data
-        from services.demo_texts import DEMO_TEXTS, DEMO_RATINGS
+        from services.demo_texts import DEMO_TEXTS
         db = FakeDB(label="demo")
         with _Patched(db, demo_mode=True):
             result = demo_data.load_demo_data("Demo admin", ADMIN)
-        self.assertEqual(result, {"status": "ok", "texts": len(DEMO_TEXTS), "ratings": len(DEMO_RATINGS)})
+        self.assertEqual(result, {"status": "ok", "texts": len(DEMO_TEXTS)})
         self.assertEqual(len(db.inserted_runs), len(DEMO_TEXTS))
-        self.assertEqual(len(db.inserted_feedback), len(DEMO_RATINGS))
+        self.assertEqual(db.inserted_feedback, [])            # no ratings since 30 Nov 2026
         for params in db.inserted_runs:
             self.assertTrue(params[5].startswith("demo:"))     # created_by
             self.assertEqual(params[2], demo_data.DEMO_PROMPT_VERSION)
-        for params in db.inserted_feedback:
-            self.assertTrue(params[3].startswith("demo:"))     # submitted_by
         self.assertEqual(len({p[8] for p in db.inserted_runs}), len(DEMO_TEXTS))  # unique codes
 
     def test_real_app_never_loads_demo_texts(self):
@@ -335,7 +329,9 @@ class LoadAndRemoveTests(unittest.TestCase):
         db = FakeDB(label="demo", demo_rows=70, ratings=20, reports=2)
         with _Patched(db, demo_mode=True):
             result = demo_data.remove_demo_data("Admin", ADMIN)
-        self.assertEqual(result, {"status": "ok", "texts": 70, "ratings": 20, "reports": 2})
+        self.assertEqual(result, {"status": "ok", "texts": 70, "reports": 2})
+        # Fictional ratings loaded before 30 November 2026 are removed too.
+        self.assertTrue(any("DELETE FROM feedback" in sql for sql, _ in db.deletes))
         for sql, params in db.deletes:
             if "pattern_reports" in sql:
                 continue   # a demo database only holds reports made from demo texts
@@ -385,8 +381,9 @@ class ScreenTests(unittest.TestCase):
             for key in DEMO_KEYS:
                 self.assertTrue(texts.get(key), f"{key} missing in {lang}")
             self.assertIn("{texts}", texts["admin_demo_counts"])
-            self.assertIn("{ratings}", texts["admin_demo_counts"])
             self.assertIn("{reports}", texts["admin_demo_removed"])
+            for key in DEMO_KEYS:
+                self.assertNotIn("{ratings}", texts[key], f"{key} in {lang}")
         section = _read("pages", "admin_sections", "demo_data.py") + _read("navigation", "router.py")
         es = _load_locale("es")
         for key in re.findall(r'T\["([a-z_]+)"\]', section):

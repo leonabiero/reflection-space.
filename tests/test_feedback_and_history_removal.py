@@ -1,12 +1,13 @@
 """
-Optional feedback, and the removal of Reflection History (15 November 2026).
+The removal of the feedback step and of Reflection History (15 November
+2026), and of the Rate feature itself (30 November 2026).
 
-  - Rating a reflection is optional: a small "Rate" pop-up in the corner of
-    the results; "Finish reflection" no longer leads to a feedback step.
+  - "Finish reflection" leads to no feedback step. Since 30 November 2026
+    there is no Rate button at all (product owner's decision); ratings
+    saved earlier stay in the database (see tests/test_rate_removed.py).
   - Reflection History (pages/case_history.py) was removed: the AI's
     observations and questions are no longer saved, so it had no job left.
-    The average rating moved to Pattern Review; the System Administrator
-    no longer has Manager mode.
+    The System Administrator no longer has Manager mode.
   - The sentence about the saved original text on the results screen now
     also says it is used, anonymised again, in Pattern Review.
   - Every text used here exists in Spanish, Basque and English.
@@ -19,8 +20,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 KEYS = (
-    "rs_feedback_popover_button", "rs_feedback_optional_note",
-    "rs_feedback_already_sent", "rs_feedback_failed", "pr_rating_line", "pr_rating_none",
     "rs_original_saved_note",
 )
 
@@ -29,6 +28,11 @@ RETIRED_KEYS = (
     "ch_summary_create_button", "ch_original_text_in_patterns_note", "ch_show_anonymised_text",
     "nav_case_history", "case_history_title", "ch_reflections_intro", "ch_delete_confirm",
     "feedback_section_header",
+    # The Rate feature (removed 30 November 2026).
+    "rs_feedback_popover_button", "rs_feedback_optional_note", "rs_feedback_already_sent",
+    "rs_feedback_failed", "feedback_prompt_title", "feedback_rating_label",
+    "feedback_comment_label", "feedback_submit_button", "feedback_thanks",
+    "pr_rating_line", "pr_rating_none",
 )
 
 
@@ -49,10 +53,10 @@ class HistoryRemovedTests(unittest.TestCase):
         for rel in (("navigation", "menus.py"), ("navigation", "permissions.py"), ("pages", "help.py")):
             self.assertNotIn("case_history", _read(*rel).split('"""', 2)[-1].replace("Case History", ""))
 
-    def test_rating_moved_to_pattern_review(self):
+    def test_pattern_review_no_longer_shows_a_rating(self):
         page = _read("pages", "pattern_explorer.py")
-        self.assertIn("get_feedback_summary()", page)
-        self.assertLess(page.index('T["pr_rating_line"]'), page.index('T["pr_intro"]'))
+        self.assertNotIn("get_feedback_summary", page)
+        self.assertNotIn("pr_rating_", page)
 
     def test_results_sentence_mentions_pattern_review(self):
         for lang, word in (("es", "Revisión de patrones"), ("eu", "Patroien berrikuspen"), ("en", "Pattern Review")):
@@ -62,9 +66,10 @@ class HistoryRemovedTests(unittest.TestCase):
 
 
 class FeedbackTests(unittest.TestCase):
-    def test_feedback_is_an_optional_corner_popover(self):
+    def test_no_feedback_step_and_no_rate_button(self):
         page = _read("pages", "reflection_space.py")
-        self.assertIn("st.popover(T[\"rs_feedback_popover_button\"]", page)
+        self.assertNotIn("st.popover(", page)
+        self.assertNotIn("save_feedback", page)
         self.assertNotIn("awaiting_feedback", page)
         self.assertNotIn("feedback_skip_button", page)
         finish = page[page.index('if st.button(T["rs_finish_button"]'):]
@@ -82,8 +87,6 @@ class FeedbackTests(unittest.TestCase):
             for key in RETIRED_KEYS:
                 self.assertNotIn(key, texts, f"{key} still in {lang}")
             self.assertNotIn("case_history_section_title", texts["help"])
-            for mark in ("{average}", "{count}"):
-                self.assertIn(mark, texts["pr_rating_line"])
 
 
 if __name__ == "__main__":

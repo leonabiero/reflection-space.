@@ -19,7 +19,8 @@ Locks -- all checked HERE, in the service layer, not only on screen
    (app_settings key "database_purpose"):
      - the real app (DEMO_MODE off) labels an unlabelled database "live";
      - the demo app (DEMO_MODE on) labels an unlabelled database "demo",
-       but ONLY if it holds no reflections and no ratings at all.
+       but ONLY if it holds no reflections and no ratings at all (ratings
+       saved before the Rate feature was removed still count as data).
    A label is never changed by the app afterwards, and "Erase all data"
    keeps it (it keeps app_settings).
 3. Demo texts are only ever loaded into a database labelled "demo". The
@@ -160,26 +161,24 @@ def may_use_demo_data(actor_role):
 # Counting, loading, removing
 # ---------------------------------------------------------------------
 def demo_counts():
-    """How many demo texts and demo ratings are in the database."""
+    """How many demo texts are in the database. (30 November 2026: the
+    Rate feature was removed, so demo ratings are no longer loaded or
+    counted.)"""
     conn = _get_conn()
     try:
         with conn.cursor() as c:
             c.execute("SELECT COUNT(*) FROM reflection_runs WHERE created_by LIKE %s",
                       (DEMO_AUTHOR_PREFIX + "%",))
             texts = c.fetchone()[0] or 0
-            c.execute("SELECT COUNT(*) FROM feedback WHERE submitted_by LIKE %s",
-                      (DEMO_AUTHOR_PREFIX + "%",))
-            ratings = c.fetchone()[0] or 0
     finally:
         conn.close()
-    return {"texts": texts, "ratings": ratings}
+    return {"texts": texts}
 
 
 def planned_rows(now=None):
-    """The rows load_demo_data() writes, without touching the database:
-    ([text rows], [rating rows]). Each text row: author, language, text,
-    created_at. Each rating row: author, rating, submitted_at."""
-    from services.demo_texts import DEMO_TEXTS, DEMO_RATINGS
+    """The text rows load_demo_data() writes, without touching the
+    database. Each row: author, language, text, created_at."""
+    from services.demo_texts import DEMO_TEXTS
     now = now or now_utc()
     texts = []
     for item in DEMO_TEXTS:
@@ -189,27 +188,20 @@ def planned_rows(now=None):
             "text": item["text"].strip(),
             "created_at": now - timedelta(days=item["days_ago"], hours=item.get("hour_offset", 0)),
         })
-    ratings = []
-    for days_ago, rating, author in DEMO_RATINGS:
-        ratings.append({
-            "author": DEMO_AUTHOR_PREFIX + author,
-            "rating": int(rating),
-            "submitted_at": now - timedelta(days=days_ago, hours=2),
-        })
-    return texts, ratings
+    return texts
 
 
 def load_demo_data(actor_name, actor_role):
-    """Load the fictional texts and ratings. Returns
-    {"status": "ok", "texts": n, "ratings": n}, or {"status": reason} with
-    reason "refused" (locks), "already_loaded". Raises on a database
-    failure (single transaction: then nothing was loaded)."""
+    """Load the fictional texts. Returns {"status": "ok", "texts": n}, or
+    {"status": reason} with reason "refused" (locks), "already_loaded".
+    Raises on a database failure (single transaction: then nothing was
+    loaded)."""
     if not actor_name or not may_use_demo_data(actor_role):
         return {"status": "refused"}
     if demo_counts()["texts"]:
         return {"status": "already_loaded"}
 
-    texts, ratings = planned_rows()
+    texts = planned_rows()
     conn = _get_conn()
     try:
         with conn.cursor() as c:
@@ -236,15 +228,6 @@ def load_demo_data(actor_name, actor_role):
                      # Same coded fingerprint as a real reflection (24 Nov 2026).
                      text_fingerprint(row["text"])),
                 )
-            for row in ratings:
-                c.execute(
-                    """
-                    INSERT INTO feedback (draft_ids, rating, comment, submitted_by,
-                                          submitted_by_role, submitted_at)
-                    VALUES (%s, %s, %s, %s, %s, %s)
-                    """,
-                    ("", row["rating"], "", row["author"], DEMO_AUTHOR_ROLE, row["submitted_at"]),
-                )
         conn.commit()
     except Exception:
         conn.rollback()
@@ -253,16 +236,18 @@ def load_demo_data(actor_name, actor_role):
     finally:
         conn.close()
 
-    logger.info("Demo data loaded: %d texts, %d ratings", len(texts), len(ratings))
-    _audit(actor_name, actor_role, f"demo data loaded: {len(texts)} texts, {len(ratings)} ratings")
-    return {"status": "ok", "texts": len(texts), "ratings": len(ratings)}
+    logger.info("Demo data loaded: %d texts", len(texts))
+    _audit(actor_name, actor_role, f"demo data loaded: {len(texts)} texts")
+    return {"status": "ok", "texts": len(texts)}
 
 
 def remove_demo_data(actor_name, actor_role):
-    """Remove every demo text and rating, and the Pattern Review reports
-    made in this demo database. Returns {"status": "ok", "texts": n,
-    "ratings": n, "reports": n} or {"status": "refused"}. Raises on a
-    database failure (single transaction: then nothing was removed)."""
+    """Remove every demo text, and the Pattern Review reports made in this
+    demo database. Fictional ratings loaded before the Rate feature was
+    removed (30 November 2026) are removed too, quietly. Returns
+    {"status": "ok", "texts": n, "reports": n} or {"status": "refused"}.
+    Raises on a database failure (single transaction: then nothing was
+    removed)."""
     if not actor_name or not may_use_demo_data(actor_role):
         return {"status": "refused"}
     conn = _get_conn()
@@ -282,8 +267,9 @@ def remove_demo_data(actor_name, actor_role):
             )
             c.execute("DELETE FROM reflection_runs WHERE created_by LIKE %s", (like,))
             texts = c.rowcount
+            # Fictional ratings loaded before 30 November 2026 (the Rate
+            # feature was removed then) go too.
             c.execute("DELETE FROM feedback WHERE submitted_by LIKE %s", (like,))
-            ratings = c.rowcount
             # Every report in a demo database was made from demo texts.
             c.execute("DELETE FROM pattern_reports")
             reports = c.rowcount
@@ -295,10 +281,9 @@ def remove_demo_data(actor_name, actor_role):
     finally:
         conn.close()
 
-    logger.info("Demo data removed: %d texts, %d ratings, %d reports", texts, ratings, reports)
-    _audit(actor_name, actor_role,
-           f"demo data removed: {texts} texts, {ratings} ratings, {reports} reports")
-    return {"status": "ok", "texts": texts, "ratings": ratings, "reports": reports}
+    logger.info("Demo data removed: %d texts, %d reports", texts, reports)
+    _audit(actor_name, actor_role, f"demo data removed: {texts} texts, {reports} reports")
+    return {"status": "ok", "texts": texts, "reports": reports}
 
 
 def _audit(actor_name, actor_role, details):

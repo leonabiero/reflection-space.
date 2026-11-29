@@ -36,8 +36,7 @@ logger = get_logger(__name__)
 #   takes an explicit `limit` parameter, and get_theme_flag_counts()/
 #   get_total_reflection_count() must read every matching row to
 #   compute a correct aggregate, so they are intentionally not
-#   paginated, matching the reasoning in feedback_store.py /
-#   exploration_log.py.)
+#   paginated, matching the reasoning in exploration_log.py.)
 # ---------------------------------------------------------------------
 
 # Keys must match reflection_prompt.txt / reflection_service.py output,

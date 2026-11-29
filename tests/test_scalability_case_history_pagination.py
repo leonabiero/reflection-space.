@@ -17,13 +17,10 @@ These tests check the underlying capability the page now depends on:
   2. get_completed_draft_count() reports the TRUE total regardless of
      any limit -- this is what lets the page show an accurate "showing
      X of Y" note.
-  3. The CASE_HISTORY_MAX_RESULTS / CASE_HISTORY_FEEDBACK_MAX_RESULTS
-     bounds are actually configured (a regression here would silently
-     turn the cap into "no limit" again, which is exactly the bug
-     being fixed).
-
-This does not re-test get_feedback_summary() -- see
-tests/test_scalability_feedback_summary.py for that.
+  3. The CASE_HISTORY_MAX_RESULTS bound is actually configured (a
+     regression here would silently turn the cap into "no limit" again,
+     which is exactly the bug being fixed). (The ratings-list bound was
+     removed with the Rate feature on 30 November 2026.)
 """
 
 import unittest
@@ -123,8 +120,9 @@ class CaseHistoryPaginationScalabilityTests(unittest.TestCase):
         # at all" -- both defeat the fix.
         self.assertIsInstance(config.CASE_HISTORY_MAX_RESULTS, int)
         self.assertGreater(config.CASE_HISTORY_MAX_RESULTS, 0)
-        self.assertIsInstance(config.CASE_HISTORY_FEEDBACK_MAX_RESULTS, int)
-        self.assertGreater(config.CASE_HISTORY_FEEDBACK_MAX_RESULTS, 0)
+        # (30 November 2026: CASE_HISTORY_FEEDBACK_MAX_RESULTS was removed
+        # with the Rate feature -- there is no ratings list any more.)
+        self.assertFalse(hasattr(config, "CASE_HISTORY_FEEDBACK_MAX_RESULTS"))
 
     def test_limit_bounds_result_count_far_below_total_volume(self):
         # Simulate an organisation-wide volume well beyond the cap --

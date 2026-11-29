@@ -147,12 +147,14 @@ class AdminPageCleanupTests(unittest.TestCase):
         # Still lets the administrator change a problem's status.
         self.assertIn("update_issue_status", source)
 
-    def test_pattern_review_shows_only_the_average_rating(self):
+    def test_pattern_review_shows_no_ratings(self):
+        # 30 November 2026: the Rate feature was removed; Pattern Review no
+        # longer shows the average rating (and never showed individual ones).
         source = _read("pages", "pattern_explorer.py")
         self.assertNotIn("get_all_feedback", source)
         self.assertNotIn("submitted_by", source)
-        self.assertIn("get_feedback_summary()", source)
-        self.assertIn('T["pr_rating_line"]', source)
+        self.assertNotIn("get_feedback_summary", source)
+        self.assertNotIn('T["pr_rating_line"]', source)
 
 
 class CleanupTranslationTests(unittest.TestCase):

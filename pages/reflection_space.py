@@ -14,7 +14,6 @@ from services.highlight import highlight_html, legend_html, plain_text_html, quo
 from services.analysis_report import all_quotes as all_typed_quotes
 from services.reflection_report_html import build_reflection_report_html
 from services.ai_text import as_text, as_text_items, as_text_list
-from services.feedback_store import save_feedback
 from services.reflection_service import continue_companion_conversation
 from services.exploration_log import log_exploration
 from services.language import init_language, LANGUAGE_ORDER
@@ -148,6 +147,17 @@ with error_boundary(
     # test_live_area_refresh.py).
     PROGRESS_REFRESH_SECONDS = 1
     REPORT_REFRESH_SECONDS = 2
+    # 30 November 2026: while something is still pending, the page shows
+    # its own "working" message, so Streamlit's running sign (top right,
+    # with "Stop") would only blink at every automatic check. This rule
+    # hides it ONLY on page runs where something is pending; once
+    # everything has finished, the page is reloaded without it and the
+    # sign behaves normally again. (If a future Streamlit renames the sign,
+    # the rule simply does nothing.)
+    HIDE_RUNNING_SIGN_CSS = "<style>div[data-testid='stStatusWidget']{visibility:hidden;}</style>"
+
+    def _hide_running_sign():
+        st.markdown(HIDE_RUNNING_SIGN_CSS, unsafe_allow_html=True)
 
     def _finish_timing():
         """At the end of drawing the results: the first time, record
@@ -255,7 +265,7 @@ with error_boundary(
 
         _reset_ephemeral_widget_state([
             "ctx_sim_", "workspace_open_", "convo_input_", "convo_error_",
-            "rs_info_show_", "rs_feedback_",
+            "rs_info_show_",
         ])
 
 
@@ -284,36 +294,10 @@ with error_boundary(
         st.caption(f"{T['reflection_active_case_prefix']} **{code}**")
 
 
-    def _render_feedback_popover(session):
-        """The optional usefulness rating, folded into a small pop-up
-        button. Sending it once per reflection is enough; afterwards the
-        pop-up only says thank you."""
-        sent_key = f"rs_feedback_sent_{session.case_ref}"
-        with st.popover(T["rs_feedback_popover_button"], use_container_width=True):
-            if st.session_state.get(sent_key):
-                st.success(T["rs_feedback_already_sent"])
-                return
-            st.markdown(f"**{T['feedback_prompt_title']}**")
-            st.caption(T["rs_feedback_optional_note"])
-            rating = st.slider(
-                T["feedback_rating_label"], min_value=1, max_value=5, value=3,
-                key=f"rs_feedback_rating_{session.case_ref}",
-            )
-            comment = st.text_area(
-                T["feedback_comment_label"], value="", height=80,
-                key=f"rs_feedback_comment_{session.case_ref}",
-            )
-            if st.button(T["feedback_submit_button"], key=f"rs_feedback_send_{session.case_ref}"):
-                try:
-                    # The feedback row records the reflection code it is
-                    # about (the column kept its historical name).
-                    save_feedback([session.case_ref], rating, comment, user_name, user_role)
-                except Exception:
-                    st.error(T["rs_feedback_failed"])
-                    return
-                st.session_state[sent_key] = True
-                st.toast(T["feedback_thanks"])
-                st.rerun()
+    # (30 November 2026: the optional usefulness rating -- the "Rate"
+    # pop-up -- was removed at the product owner's decision. Ratings saved
+    # earlier stay in the `feedback` table; they are erased with their
+    # reflection and by "Erase all data".)
 
 
     # ---------------------------------------------------------------------
@@ -820,6 +804,7 @@ with error_boundary(
             active_session = _session_from_job(active_job, job_snapshot)
         else:
             st.title(T["nav_reflection"])
+            _hide_running_sign()
             st.fragment(run_every=PROGRESS_REFRESH_SECONDS)(_render_progress_panel)()
             st.stop()
 
@@ -907,14 +892,6 @@ with error_boundary(
         duplicate_not_saved = getattr(session, "duplicate_not_saved", False)
         if duplicate_not_saved:
             st.caption(T["rs_duplicate_not_saved_note"])
-
-        # Optional feedback (November 2026, product owner's decision): a
-        # small "Rate" button that opens a pop-up with the rating and an
-        # optional comment. It is never required and nothing else on the
-        # screen depends on it. Since 29 November 2026 (Batch 2, product
-        # owner's decision) it sits at the bottom of the report area, just
-        # above "Finish reflection", and only appears once the analysis
-        # report has arrived or has failed -- see _render_live_area().
 
         # Simpler screen (November 2026): the reflection code, the
         # language, the anonymised text and the case text are folded into
@@ -1056,8 +1033,8 @@ with error_boundary(
         # the quotes highlighted.
         st.divider()
 
-        def _render_live_area():
-            """The report, the highlighted text, Rate and Finish.
+        def _render_live_area(polling=False):
+            """The report, the highlighted text and Finish.
 
             Batch 2 (29 November 2026): while the report (or the save) is
             still being worked on in the background, this part of the
@@ -1065,11 +1042,22 @@ with error_boundary(
             REPORT_REFRESH_SECONDS (a Streamlit fragment). Those refreshes
             only read the background job's memory: no database call, no
             sign-in check, no menu. The cards above, and anything being
-            typed there, are not touched."""
+            typed there, are not touched.
+
+            30 November 2026: a self-refreshing part keeps its timer for as
+            long as it is on screen, so once nothing is pending any more it
+            reloads the whole page ONCE. The reloaded page draws this part
+            without a timer, so the automatic checks (and the blinking
+            "running" sign) stop completely."""
             session = ReflectionSession.get_active()
             if session is None:
+                if polling:
+                    st.rerun()
                 return
             _sync_session(session)
+            if polling and not session.needs_live_refresh():
+                st.rerun()
+                return
             report_pending = session.report_pending()
 
             _render_analysis_report(session)
@@ -1078,8 +1066,8 @@ with error_boundary(
             st.divider()
 
             # Finishing is ONE click (November 2026, product owner's
-            # decision): there is no feedback step any more. Rating the
-            # reflection is optional; nothing depends on it.
+            # decision). Since 30 November 2026 there is no Rate button
+            # (product owner's decision).
             st.subheader(T["rs_finish_header"])
             if session.run_id:
                 st.caption(T["rs_finish_caption"].format(code=session.case_ref))
@@ -1090,11 +1078,7 @@ with error_boundary(
             else:
                 st.caption(T["rs_finish_caption_unsaved"])
             if report_pending:
-                # Rate appears once the report has arrived or failed
-                # (product owner's decision, 29 November 2026).
                 st.caption(T["rs_finish_report_pending_note"])
-            else:
-                _render_feedback_popover(session)
             if st.button(T["rs_finish_button"], type="primary", key="rs_finish_btn"):
                 _start_fresh(flash=T["rs_finished_success"])
                 st.rerun()
@@ -1102,8 +1086,14 @@ with error_boundary(
             # The report has arrived (or failed): its timing steps.
             _record_report_timing()
 
-        if session.report_pending() or getattr(session, "save_pending", False):
-            st.fragment(run_every=REPORT_REFRESH_SECONDS)(_render_live_area)()
+        def _render_live_area_polling():
+            _render_live_area(polling=True)
+
+        if session.needs_live_refresh():
+            # Something is still pending: the page already says so, so the
+            # blinking "running" sign is hidden meanwhile.
+            _hide_running_sign()
+            st.fragment(run_every=REPORT_REFRESH_SECONDS)(_render_live_area_polling)()
         else:
             _render_live_area()
 

@@ -29,7 +29,8 @@ What is in here
 - A few notes mention sexual orientation, gender identity, a specific
   health condition or medicine, religion or ethnic origin, so the
   anonymiser can be demonstrated on them.
-- 20 fictional usefulness ratings (DEMO_RATINGS).
+- (Until 30 November 2026 also 20 fictional usefulness ratings; removed
+  with the Rate feature.)
 
 The Basque texts should be checked by a native speaker before being shown
 to Basque-speaking staff.
@@ -150,11 +151,5 @@ def _merge():
 
 DEMO_TEXTS = _merge()
 
-# 20 fictional usefulness ratings: (days ago, rating 1-5, author).
-DEMO_RATINGS = [
-    (4, 5, "ts02"), (9, 4, "ts06"), (15, 4, "ts01"), (26, 5, "ts08"),
-    (41, 3, "ts05"), (55, 4, "ts03"), (70, 5, "ts04"), (88, 4, "ts07"),
-    (104, 4, "ts02"), (121, 3, "ts06"), (140, 5, "ts01"), (162, 4, "ts05"),
-    (185, 4, "ts08"), (207, 5, "ts03"), (230, 3, "ts04"), (256, 4, "ts07"),
-    (281, 5, "ts02"), (310, 4, "ts06"), (338, 4, "ts01"), (372, 3, "ts05"),
-]
+# (30 November 2026: the 20 fictional usefulness ratings, DEMO_RATINGS,
+# were removed together with the Rate feature.)

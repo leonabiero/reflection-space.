@@ -373,6 +373,14 @@ class ReflectionSession:
         being written in the background."""
         return bool(getattr(self, "analysis_report_pending", False))
 
+    def needs_live_refresh(self):
+        """True only while something is still being worked on in the
+        background: the report (or its one retry) or the save. The screen
+        refreshes itself only while this is True; as soon as everything has
+        finished or failed, the automatic checks stop completely
+        (30 November 2026)."""
+        return self.report_pending() or bool(getattr(self, "save_pending", False))
+
     def attach_job(self, job):
         """Follow the background job this reflection came from: its report
         and its save arrive later."""

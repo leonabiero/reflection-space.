@@ -387,9 +387,11 @@ class DeleteReportTests(unittest.TestCase):
         self.assertIn('_after_delete("error", T["pr_delete_failed"])', self.page)
 
     def test_nothing_else_on_the_page_changed(self):
-        for kept in ('T["pr_rating_line"]', "st.number_input(", "available >= PATTERN_MIN_TEXTS",
+        for kept in ("st.number_input(", "available >= PATTERN_MIN_TEXTS",
                      "st.download_button("):
             self.assertIn(kept, self.page)
+        # (The rating line was removed with the Rate feature, 30 November 2026.)
+        self.assertNotIn('T["pr_rating_line"]', self.page)
 
 
 if __name__ == "__main__":

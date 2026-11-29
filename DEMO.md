@@ -36,8 +36,9 @@ start file.
 
 `services/demo_texts.py` holds **70 fictional practitioner notes** (52 in
 Spanish, 18 in Basque) by eight fictional authors, spread over the last
-13 months, plus **20 fictional usefulness ratings**. Every person and
-situation is invented.
+13 months. Every person and situation is invented. (Until 30 November 2026
+it also held 20 fictional usefulness ratings; they were removed with the
+Rate feature.)
 
 The notes repeat a few patterns over time on purpose, so Pattern Review
 finds something meaningful: opinions written as facts, directive language
@@ -62,10 +63,11 @@ about one to two minutes.
 
 System Administration → **Demo data**:
 
-- **Load demo data** — loads the 70 notes and 20 ratings. Only works once;
-  press "Remove demo data" first to load them again.
-- **Remove demo data** — removes the fictional notes and ratings, and every
-  Pattern Review report in the demo database.
+- **Load demo data** — loads the 70 notes. Only works once; press "Remove
+  demo data" first to load them again.
+- **Remove demo data** — removes the fictional notes and every Pattern
+  Review report in the demo database. Fictional ratings loaded before
+  30 November 2026 are removed too.
 
 "Erase all data" in the demo app also clears everything. To get rid of the
 demo completely, delete the demo app in Streamlit and the demo project in
@@ -83,7 +85,8 @@ never in the real database.
    connects to it (`app.py`, stored in `app_settings`):
    - the real app labels its database "live";
    - the demo app labels a database "demo" only if it holds no reflections
-     and no ratings at all.
+     and no ratings at all (ratings saved before the Rate feature was
+     removed still count).
    A label is never changed afterwards, and "Erase all data" keeps it.
 3. **Demo texts are only loaded into a database labelled "demo".** If the
    demo app were ever connected to the real database, it would refuse to
