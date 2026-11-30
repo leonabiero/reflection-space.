@@ -61,7 +61,12 @@ questions. EDE reviewed it and asked for the opposite:
 #                               items and no questions of its own; fifth
 #                               type "incoherence"; the Berriz loaded labels
 #                               are always flagged.
-PROMPT_VERSION = "2026-11-frank-analysis-3"
+#   "2026-11-frank-analysis-4"  live test of 29 Nov 2026: each lens prefers
+#                               a passage that fits its own angle over the
+#                               text's most-cited sentence (never a weaker
+#                               one); the report picks the 4-5 strongest
+#                               lens questions by number ("question_picks").
+PROMPT_VERSION = "2026-11-frank-analysis-4"
 
 # The five kinds of evidence a quote can be tagged with. The keys are
 # stable (they travel in the JSON and are used for the colours on the
@@ -103,6 +108,20 @@ LOADED_LABELS_RULE = (
     "gender or number form (for example cumplidor, cumplidora, cumplidores, cumplidoras), quote it "
     'exactly as written with the type "loaded_label": '
     + ", ".join(f'"{w}"' for w in BERRIZ_LOADED_LABELS) + ".\n"
+)
+
+# (Live test of 29 Nov 2026) One sentence was the evidence quote on 6 of
+# the 8 cards. Each lens now prefers a passage that fits its own angle --
+# worded so it never pushes the AI to stretch, pick a weaker passage or
+# invent one. A deterministic tidy-up (services/quote_types.py:
+# limit_repeated_quotes) does the real limiting afterwards.
+PASSAGE_CHOICE_RULE = (
+    "- Choosing your passage: the other lenses may quote the document's most obvious or most-cited "
+    "sentence. If the DOCUMENT genuinely contains another relevant passage that fits your own angle, "
+    "prefer that passage. If the obvious sentence is truly the best evidence for your angle, use it: "
+    "never choose a weaker or less relevant passage just to be different. If nothing in the DOCUMENT "
+    "genuinely fits your angle, stay empty as described above; an empty section is better than a "
+    "forced one."
 )
 
 SHARED_FRAME = """You are an experienced colleague and reflective supervisor analysing a social worker's documentation together with them -- not an auditor, an inspector or a compliance checker.
@@ -172,6 +191,7 @@ Return ONLY valid JSON, with exactly this structure and these exact keys. No tex
 - Include 1 or 2 short passages (at most about 30 words each), each copied EXACTLY, word for word, from the DOCUMENT, as one continuous excerpt. A single loaded word or short phrase may be quoted on its own.
 - Never paraphrase, correct, shorten with "...", combine separate sentences, or translate a passage. Keep it in the language of the document even if you write the rest of your answer in another language.
 - Give each passage a "type": one of """ + _TYPE_LIST + """.
+""" + PASSAGE_CHOICE_RULE + """
 - If your analysis is about something that is NOT in the text (for example, missing information), or you cannot point to an exact passage, leave "evidence" as an empty list -- never invent or approximate a quotation.
 
 """ + EVIDENCE_TYPE_DEFINITIONS + labels_block + """
@@ -243,6 +263,8 @@ You will receive the DOCUMENT and the results of eight separate analyses ("lense
   - "quote": the exact passage of the DOCUMENT it is based on, copied word for word (at most about 30 words, in the language of the document, never paraphrased, shortened with "..." or translated); or an empty string if the item is about something that is missing or not named.
   - "why": why it matters, in 1 or 2 sentences.
 
+- "question_picks": the lens questions are listed at the end, numbered. Give the numbers of the 4 or 5 strongest (fewer only if fewer exist): covering different topics, never two that ask nearly the same thing, most important first. Give only the numbers, for example [3, 7, 1, 12]. Do not write, rewrite, merge or translate questions.
+
 Do not write questions: the lenses' questions are shown with the report.
 
 Use the lenses' results and the document only. Never invent quotations.
@@ -252,6 +274,6 @@ Use the lenses' results and the document only. Never invent quotations.
 Do not include recommendations, action plans or suggested wording.
 
 Return ONLY valid JSON, with no text before or after:
-{"summary": "", "items": [{"type": "", "area": 1, "quote": "", "why": ""}]}
+{"summary": "", "items": [{"type": "", "area": 1, "quote": "", "why": ""}], "question_picks": []}
 """
     return SHARED_FRAME + task_block + SELF_CHECK

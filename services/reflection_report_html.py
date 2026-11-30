@@ -102,8 +102,11 @@ def build_reflection_report_html(T, lang, code, prepared_on, report, lens_questi
                                  on_problem=None):
     """
     `report`: the analysis report dict (or None).
-    `lens_questions`: the lenses' questions, gathered in card order without
-              duplicates (services/analysis_report.py:gather_lens_questions).
+    `lens_questions`: the lens questions to show -- since the live test of
+              29 Nov 2026, the 4-5 the report picked, word for word, or the
+              first question of each card, up to 5
+              (services/analysis_report.py:questions_to_show). The same
+              list as on the screen.
     `on_problem`: optional function called once, with a short description
               (never any case text), if some part could not be shown.
     Returns the page as a string.

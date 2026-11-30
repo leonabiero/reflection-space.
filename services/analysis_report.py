@@ -18,7 +18,10 @@ decides what happens if it fails:
     counted; the item stays, without a quote.
   - At most MAX_ITEMS items; texts are capped. The AI writes no questions
     (any it still sends are ignored); the questions shown with the report
-    are the lenses' own, gathered by gather_lens_questions.
+    are the lenses' own. (Live test of 29 Nov 2026) The report call picks
+    the 4-5 strongest of them by number ("question_picks"); without a
+    valid choice, the first question of each card is shown, up to 5
+    (questions_to_show).
   - Two attempts. If both fail, the reflection is still shown with all its
     lens cards; the page shows a short notice and a Retry button. The
     failure is logged once (no case text in the log).
@@ -80,12 +83,18 @@ def build_lens_results_text(findings, labels=None):
     return "\n\n".join(parts) if parts else "(No lens found anything notable.)"
 
 
-def validate_report(obj, safe_text):
+def validate_report(obj, safe_text, questions=None):
     """The cleaned report, or None if the answer is not usable.
 
     Returns {"summary": str, "items": [{"type", "area", "quote", "why"}],
     "unverified_quote_count": int}. (December 2026) No "questions": any the
     AI still sends are ignored.
+
+    (Live test of 29 Nov 2026) `questions`: the numbered lens questions the
+    report call was given. If the AI's "question_picks" are valid
+    (clean_question_picks), the chosen questions' exact text is added as
+    "question_picks". An invalid choice never makes the report unusable:
+    the screen then uses the backup rule (questions_to_show).
     """
     if not isinstance(obj, dict) or "error" in obj:
         return None
@@ -120,7 +129,104 @@ def validate_report(obj, safe_text):
     summary = _clean_str(obj.get("summary"), _SUMMARY_MAX)
     if not summary and not items:
         return None
-    return {"summary": summary, "items": items, "unverified_quote_count": unverified}
+    report = {"summary": summary, "items": items, "unverified_quote_count": unverified}
+    if questions:
+        picks = clean_question_picks(obj.get("question_picks"), questions)
+        if picks:
+            report["question_picks"] = picks
+    return report
+
+
+# (Live test of 29 Nov 2026) The report showed all 16 lens questions, many
+# near-repeats. The report call now picks the 4-5 strongest BY NUMBER; it
+# never writes or rewrites a question. If its choice is missing or invalid,
+# the backup rule is the first question of each card, up to 5.
+MAX_SHOWN_QUESTIONS = 5
+MIN_PICKED_QUESTIONS = 4
+
+
+def lens_questions_in_card_order(findings):
+    """The lens questions as the report screen gathers them: in card order
+    (rdi/conversation_builder.py), each once. `findings`: the orchestrator's
+    findings ({"module", "questions", ...})."""
+    from rdi.conversation_builder import CONVERSATION_ORDER
+    order = {key: i for i, key in enumerate(CONVERSATION_ORDER)}
+    ordered = sorted((f for f in findings or [] if isinstance(f, dict)),
+                     key=lambda f: order.get(f.get("module"), len(order)))
+    return gather_lens_questions([f.get("questions") for f in ordered])
+
+
+def build_numbered_questions_text(questions):
+    """The lens questions, numbered from 1, for the report call."""
+    lines = [f"{n}. {q}" for n, q in enumerate(questions or [], start=1)]
+    return "LENS QUESTIONS (numbered, for \"question_picks\"):\n" + "\n".join(lines) if lines else ""
+
+
+def _pick_number(value):
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, str) and value.strip().isdigit():
+        return int(value.strip())
+    return None
+
+
+def clean_question_picks(raw, questions):
+    """The chosen questions' exact text, or None if the choice is not
+    usable. Only numbers that exist are kept (each once, in the order
+    given), at most 5; at least 4 are needed (all of them if there are
+    fewer than 4 questions)."""
+    questions = list(questions or [])
+    if not isinstance(raw, list) or not questions:
+        return None
+    chosen, seen = [], set()
+    for value in raw:
+        number = _pick_number(value)
+        if number is None or not 1 <= number <= len(questions) or number in seen:
+            continue
+        seen.add(number)
+        chosen.append(questions[number - 1])
+        if len(chosen) >= MAX_SHOWN_QUESTIONS:
+            break
+    if len(chosen) < min(MIN_PICKED_QUESTIONS, len(questions)):
+        return None
+    return chosen
+
+
+def fallback_questions(question_lists):
+    """Backup rule: the first question of each lens, in card order, without
+    repeats (the same check as gather_lens_questions), up to 5."""
+    firsts = []
+    for questions in question_lists or []:
+        texts = [q for q in as_text_list(questions) if q.strip()]
+        if texts:
+            firsts.append([texts[0]])
+    return gather_lens_questions(firsts)[:MAX_SHOWN_QUESTIONS]
+
+
+def questions_to_show(report, question_lists):
+    """The questions shown under the report and in the download.
+    `question_lists`: one list per lens that found something, in card order.
+
+    The report's choice ("question_picks") if it is there and still matches
+    the lens questions word for word; otherwise -- also for a report made
+    before this change -- the backup rule."""
+    gathered = gather_lens_questions(question_lists)
+    picks = report.get("question_picks") if isinstance(report, dict) else None
+    if isinstance(picks, list) and gathered:
+        by_key = {_question_key(q): q for q in gathered}
+        chosen, seen = [], set()
+        for pick in picks:
+            key = _question_key(as_text(pick))
+            if key in by_key and key not in seen:
+                seen.add(key)
+                chosen.append(by_key[key])
+        if chosen and len(chosen) >= min(MIN_PICKED_QUESTIONS, len(gathered)):
+            return chosen[:MAX_SHOWN_QUESTIONS]
+    return fallback_questions(question_lists)
 
 
 def _question_key(question):
@@ -185,7 +291,12 @@ def generate_report(safe_text, findings, lang="Español", labels=None, attempts=
     from services import ai_retry
     from config import CLAUDE_REPORT_TIMEOUT_SECONDS, CLAUDE_REPORT_TIME_BUDGET_SECONDS
     lens_text = build_lens_results_text(findings, labels)
-    last = {"error": "Analysis report could not be generated", "raw": "", "traceback": None}
+    # (Live test of 29 Nov 2026) The lens questions, numbered, so the report
+    # can pick the strongest by number.
+    questions = lens_questions_in_card_order(findings)
+    if questions:
+        lens_text += "\n\n" + build_numbered_questions_text(questions)
+    last ={"error": "Analysis report could not be generated", "raw": "", "traceback": None}
     total = max(1, attempts)
     deadline = time.monotonic() + CLAUDE_REPORT_TIME_BUDGET_SECONDS
     for attempt in range(1, total + 1):
@@ -204,7 +315,7 @@ def generate_report(safe_text, findings, lang="Español", labels=None, attempts=
                 break
             time.sleep(wait)
             continue
-        report = validate_report(answer, safe_text)
+        report = validate_report(answer, safe_text, questions)
         if report is not None:
             return {"report": report}
         last = {"error": (answer or {}).get("error", "Report reply was not usable"),

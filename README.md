@@ -224,6 +224,21 @@ loads fictional ratings.
 See `REFLECTIONS.md` and `SERVICE_USAGE_MONITORING.md`. Tests:
 `test_live_refresh_stops.py`, `test_rate_removed.py`.
 
+## Live test of 29 November 2026
+
+- **4–5 questions under the report.** The analysis-report call receives
+  the lens questions numbered and picks the strongest by number
+  ("question_picks"); it never writes a question. Without a valid choice,
+  the first question of each card is shown, up to 5
+  (`services/analysis_report.py: questions_to_show`). Screen and download
+  show the same list; each card keeps all its own questions.
+- **The same quote on at most 2 cards.** Each lens prefers a passage that
+  fits its own angle (never a weaker one), and an automatic tidy-up
+  removes repeats beyond 2 cards. It keeps the passage on the card for
+  its type, and never leaves a card without evidence
+  (`services/quote_types.py: limit_repeated_quotes`, called from
+  `rdi/orchestrator.py`). See `REFLECTIONS.md`.
+
 ## Testers' feedback of 26 November 2026 (December 2026)
 
 From EDE's testers (Alexander, Markel, Anne), approved by the project lead:

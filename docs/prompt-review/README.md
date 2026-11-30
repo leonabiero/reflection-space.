@@ -110,3 +110,21 @@ both steps. Versions: `PROMPT_VERSION = "2026-11-frank-analysis-2"`, Pattern
 Review `"2026-11-text-patterns-4"`. `reflection_prompt.txt` kept in step.
 Note: the Spanish Word document of 24 November does not yet show these
 additions.
+
+## Update — 30 November 2026 (live test of 29 November)
+
+- **Lens instructions** (`build_companion_prompt`): a new evidence rule,
+  `PASSAGE_CHOICE_RULE`. It says: prefer another relevant passage that
+  genuinely fits your own angle over the text's most obvious or most-cited
+  sentence. Use the obvious sentence if it is truly the best evidence.
+  Never choose a weaker passage just to be different. Stay empty if
+  nothing fits. The existing "stay empty" and exact-quote rules are
+  unchanged.
+- **Analysis report** (instruction 19): a new field, `"question_picks"`.
+  It holds the numbers of the 4–5 strongest lens questions, which are
+  sent to the report numbered. The report must not write, rewrite, merge
+  or translate questions.
+- Version: `PROMPT_VERSION = "2026-11-frank-analysis-4"`.
+- `reflection_prompt.txt` (the old single-call rollback) has no quotes or
+  report, so it needed no change.
+- The Spanish Word document does not yet show these additions.

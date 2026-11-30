@@ -73,6 +73,93 @@ def agree_types(text, lens_evidence, report):
     return lenses, report
 
 
+# ---------------------------------------------------------------------
+# The same passage on fewer cards (live test of 29 November 2026)
+# ---------------------------------------------------------------------
+# In the test, "por su cultura, no muestra interés en formarse ni en buscar
+# empleo, y depende totalmente de las ayudas" was the evidence quote on 6 of
+# the 8 cards. After the lenses finish -- before the cards are shown, saved
+# or sent to the analysis report -- a passage may stay as evidence on at
+# most MAX_CARDS_PER_PASSAGE cards.
+#
+# The rule (product owner, 30 November 2026):
+#   1. Same passage = overlapping quotes (the same rule as agree_types).
+#   2. The passage's type is the one it is shown with: the type most lenses
+#      gave it, ties to the card that comes first.
+#   3. Cards that KEEP it: the "home" card of that type (HOME_LENS_BY_TYPE)
+#      if it quoted it; every card where it is the only quote left (a card
+#      that had evidence is never left without); then, while fewer than 2
+#      keep it, the next cards in card order.
+#   4. Every other card loses that passage only (it still has another
+#      quote). Nothing is ever added; the analysis text and the questions
+#      are not touched. The kept copies carry the passage's type, so its
+#      colour does not change because of the tidy-up.
+# No AI is called and nothing is saved here.
+
+MAX_CARDS_PER_PASSAGE = 2
+
+HOME_LENS_BY_TYPE = {
+    "loaded_label": "labels_and_language",
+    "stereotype": "possible_bias",
+    "prejudice": "possible_bias",
+    "bias": "possible_bias",
+    "incoherence": "continuity",
+}
+
+
+def limit_repeated_quotes(text, cards, max_cards=MAX_CARDS_PER_PASSAGE):
+    """
+    `text`: the anonymised text the quotes come from.
+    `cards`: [(lens key, evidence list)] IN CARD ORDER.
+
+    Returns the evidence lists (copies, same order) with each passage on at
+    most `max_cards` cards, except where removing it would leave a card
+    without evidence. The arguments are never changed.
+    """
+    keys = [key for key, _ in (cards or [])]
+    lenses = [copy.deepcopy(list(ev or [])) for _, ev in (cards or [])]
+    entries = []
+    for lens_index, evidence in enumerate(lenses):
+        for pos, item in enumerate(evidence):
+            _add(entries, text, item, False, lens_index, pos)
+
+    removed = set()   # id() of the quotes taken off a card
+    # Groups in the order they appear in the text, so the result is
+    # always the same.
+    for group in _overlapping_groups(entries):
+        card_indexes = sorted({e[4] for e in group})
+        if len(card_indexes) <= max_cards:
+            continue
+        winner = _winning_type(group)
+        in_group = {id(e[6]) for e in group}
+
+        def has_another_quote(index):
+            return any(id(item) not in in_group and id(item) not in removed
+                       for item in lenses[index])
+
+        keep = []
+        home = HOME_LENS_BY_TYPE.get(winner)
+        for index in card_indexes:
+            if keys[index] == home:
+                keep.append(index)
+        for index in card_indexes:
+            if index not in keep and not has_another_quote(index):
+                keep.append(index)
+        for index in card_indexes:
+            if len(keep) >= max_cards:
+                break
+            if index not in keep:
+                keep.append(index)
+
+        for entry in group:
+            if entry[4] in keep:
+                entry[6]["type"] = winner
+            else:
+                removed.add(id(entry[6]))
+
+    return [[item for item in evidence if id(item) not in removed] for evidence in lenses]
+
+
 def _add(entries, text, item, is_report, lens_index, position):
     if not isinstance(item, dict) or item.get("type") not in EVIDENCE_TYPES:
         return

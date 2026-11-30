@@ -1,5 +1,48 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## Update after the live test of 29 November 2026
+
+Two problems remained after the testers' feedback of 26 November. Nothing
+new is saved, and no new AI call is made.
+
+**1. Fewer questions under the report.** "Preguntas para reflexionar" used
+to list every lens question (16 in the test, many near-repeats).
+- The existing analysis-report call now also receives the lens questions,
+  numbered in card order.
+- It sends back only the numbers of the 4–5 strongest ("question_picks"):
+  different topics, no near-repeats, most important first. It never
+  writes or rewrites a question.
+- The app keeps only numbers that exist, at most 5, and needs at least 4
+  (all of them if there are fewer than 4 lens questions).
+- Without a valid choice (also for an older report), the first question
+  of each card is shown, in card order, without repeats, up to 5.
+- The screen and the download show the same questions, word for word as
+  the lens wrote them. Each card still shows all its own questions.
+
+**2. The same quote on fewer cards.** In the test, "por su cultura, no
+muestra interés en formarse…" was the evidence on 6 of 8 cards.
+- **Lens rule:** each lens prefers another relevant passage that genuinely
+  fits its own angle over the text's most-cited sentence. It still uses
+  the obvious sentence when that is truly the best evidence, never picks a
+  weaker passage just to be different, and stays empty when nothing fits.
+  The "stay empty" and exact-quote rules are unchanged.
+- **Automatic tidy-up** (`services/quote_types.py: limit_repeated_quotes`),
+  run once as soon as the lenses finish:
+  - A passage (overlapping quotes count as one) stays as evidence on at
+    most **2 cards**.
+  - It is kept on the "home" card for its type: Etiqueta cargada → Labels
+    & Language; Estereotipo, Prejuicio or Sesgo → Possible Bias;
+    Incoherencia → Continuity.
+  - It is also kept on any card where it is the only quote, so a card that
+    had evidence is never left empty.
+  - The remaining places go to the next cards in card order.
+  - Nothing is added; the analysis and the questions are untouched. The
+    passage keeps its type and colour, and stays highlighted.
+  - Saved findings hold what was shown. Older reflections are not changed.
+
+Instruction version `2026-11-frank-analysis-4`. Tests:
+`test_testers_feedback_29nov.py`.
+
 ## Update after the testers' feedback of 26 November 2026 (December 2026)
 
 EDE's testers (Alexander, Markel, Anne); direction approved by the project

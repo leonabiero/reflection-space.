@@ -65,7 +65,8 @@ class LensesKeepToTheirOwnAngleTests(unittest.TestCase):
         self.assertIn("What each of them covers:", prompt)
 
     def test_version_bumped(self):
-        self.assertEqual(pb.PROMPT_VERSION, "2026-11-frank-analysis-3")
+        # -4 since the live test of 29 Nov 2026 (tests/test_testers_feedback_29nov.py).
+        self.assertEqual(pb.PROMPT_VERSION, "2026-11-frank-analysis-4")
 
 
 class ShorterReportTests(unittest.TestCase):

@@ -12,7 +12,7 @@ from datetime import date
 from services.findings_ui import render_evidence, render_notes_form, md_escape
 from services.highlight import highlight_html, legend_html, plain_text_html, quote_html, type_badge_html
 from services.analysis_report import all_quotes as all_typed_quotes
-from services.analysis_report import area_text, gather_lens_questions, report_items
+from services.analysis_report import area_text, questions_to_show, report_items
 from services.reflection_report_html import build_reflection_report_html
 from services.ai_text import as_text, as_text_items, as_text_list
 from services.reflection_service import continue_companion_conversation
@@ -600,8 +600,12 @@ with error_boundary(
             _report_problem(f"{section}: {type(exc).__name__}")
 
     def _lens_questions(session):
-        """The questions of the lenses that found something, in card
-        order, each once (services/analysis_report.py)."""
+        """The questions shown under the report and in the download: the
+        4-5 the report picked from the lenses' questions, word for word,
+        or -- without a valid choice, also for an older report -- the first
+        question of each card, up to 5 (services/analysis_report.py:
+        questions_to_show; live test of 29 Nov 2026). Each card still
+        shows all its own questions."""
         try:
             lists = []
             for opportunity in build_conversation(session.opportunities):
@@ -609,7 +613,7 @@ with error_boundary(
                     continue
                 if isinstance(opportunity.invitation, (list, tuple)):
                     lists.append(opportunity.invitation)
-            return gather_lens_questions(lists)
+            return questions_to_show(getattr(session, "analysis_report", None), lists)
         except Exception as exc:
             _report_problem(f"lens questions: {type(exc).__name__}")
             return []

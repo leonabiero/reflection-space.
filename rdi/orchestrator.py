@@ -210,6 +210,7 @@ from services.anonymizer import anonymize
 from services import ai_retry
 from services.reflection_service import generate_companion_reflection, COMPANION_MODEL, call_time_limit
 from services.evidence import verify_quotes
+from services.quote_types import limit_repeated_quotes
 from services.ai_text import as_text, as_text_list
 from services import analysis_report
 from rdi.companions.prompt_builder import PROMPT_VERSION
@@ -354,6 +355,7 @@ def _merge_results(results, safe_text, context_description):
     opportunities = []
     findings = []
     module_status = {}
+    checked = {}
     for companion in COMPANIONS:
         key = companion["key"]
         result = results.get(key)
@@ -374,6 +376,23 @@ def _merge_results(results, safe_text, context_description):
         # Keep only passages that really appear, word for word, in the
         # anonymized text the model was given (services/evidence.py).
         evidence, unverified_count = verify_quotes(result.get("evidence"), safe_text)
+        checked[key] = (observation, questions, evidence, unverified_count)
+
+    # (Live test of 29 Nov 2026) The same passage may stay as evidence on at
+    # most 2 cards (services/quote_types.py:limit_repeated_quotes), decided
+    # in card order, before the cards are shown, saved or sent to the
+    # analysis report. Only repeated quotes are removed; nothing is added.
+    card_keys = [k for k in _card_order() if k in checked]
+    tidied = limit_repeated_quotes(safe_text or "", [(k, checked[k][2]) for k in card_keys])
+    for k, evidence in zip(card_keys, tidied):
+        observation, questions, _, unverified_count = checked[k]
+        checked[k] = (observation, questions, evidence, unverified_count)
+
+    for companion in COMPANIONS:
+        key = companion["key"]
+        if key not in checked:
+            continue
+        observation, questions, evidence, unverified_count = checked[key]
 
         opportunity = ReflectiveOpportunity(
             trigger=key,
@@ -396,6 +415,14 @@ def _merge_results(results, safe_text, context_description):
         else:
             module_status[key] = "no_finding"
     return raw_result, opportunities, findings, module_status
+
+
+def _card_order():
+    """The lens keys in the order the cards are shown
+    (rdi/conversation_builder.py), then any other lens."""
+    from rdi.conversation_builder import CONVERSATION_ORDER
+    order = list(CONVERSATION_ORDER)
+    return order + [c["key"] for c in COMPANIONS if c["key"] not in order]
 
 
 def _timed_companion(companion, safe_text, lang, timer):

@@ -173,7 +173,7 @@ class LensOutputTests(unittest.TestCase):
             self.assertIn(key, prompt)
 
     def test_version_was_bumped(self):
-        self.assertEqual(pb.PROMPT_VERSION, "2026-11-frank-analysis-3")
+        self.assertEqual(pb.PROMPT_VERSION, "2026-11-frank-analysis-4")
         self.assertEqual(pta.PROMPT_VERSION, "2026-11-text-patterns-4")
 
 

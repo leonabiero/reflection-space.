@@ -202,6 +202,23 @@ The real figure shows on System Administration → Reflection timing
 ("measured cost per reflection"). Chat: the shared framework only gained
 the corrected label list, so its cost does not change in practice.
 
+## 30 November 2026 — live test of 29 November (question choice, quote rule)
+
+Estimate (Claude Sonnet 5.5, $2 / $10 per million input / output tokens):
+
+| | Input tokens | Output tokens | Cost |
+|---|---|---|---|
+| Lenses: new passage-choice rule (≈ 110 tokens × 8) | +880 | 0 | +$0.0018 |
+| Analysis report: numbered lens questions (≈ 16 × 30) and "question_picks" wording (≈ 100); reply adds a short list of numbers | +580 | +15 | +$0.0013 |
+| **Net per reflection** | **≈ +1,460** | **≈ +15** | **≈ +$0.003** |
+
+That is about $0.077 → $0.080 per reflection. At about 90 reflections a
+month: **≈ $0.30 more a month**.
+- No new AI call, library or service.
+- Reply ceilings (max tokens) are unchanged.
+- The automatic quote tidy-up uses no AI, so it costs nothing.
+- The real figure shows on System Administration → Reflection timing.
+
 ## 24 November 2026 — chat reply ceiling 400 → 1,000 tokens
 
 Replies in "Explore with the companion" sometimes stopped mid-word ("Ahí se
