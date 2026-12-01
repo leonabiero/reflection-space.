@@ -342,8 +342,8 @@ class TranslationTests(unittest.TestCase):
 
 class ScreenOrderTests(unittest.TestCase):
     def test_folded_report_first_then_optional_download(self):
-        # 1 December 2026: the report is folded; the download stays below
-        # it; the highlighted text is gone.
+        # 1 December 2026: the report is folded and the download is the
+        # last thing inside the fold; the highlighted text is gone.
         from pathlib import Path
         page = (Path(__file__).resolve().parents[1] / "pages" / "reflection_space.py").read_text(encoding="utf-8")
         body = page[page.index("def _render_analysis_report"):page.index("# Which stage are we in?")]

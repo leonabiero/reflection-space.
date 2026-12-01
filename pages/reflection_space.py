@@ -244,8 +244,8 @@ with error_boundary(
     # ---------------------------------------------------------------------
     # One lens at a time (December 2026, testers' feedback)
     # ---------------------------------------------------------------------
-    # The results show EITHER the grid of eight cards (with the report,
-    # its download and Finish underneath) OR one card on its own, with
+    # The results show EITHER the grid of eight cards (with the report --
+    # its download inside it -- and Finish underneath) OR one card on its own, with
     # "Back to all lenses" and "Previous / Next lens". Which one is shown
     # is only a choice of what to draw: the results, the report (still
     # prepared in the background job) and the chat messages live in the
@@ -685,16 +685,16 @@ with error_boundary(
             return []
 
     def _render_analysis_report(session):
-        """The analysis report on screen (shown first), then -- separate and
-        optional, underneath it -- the "Download report" button. Shown,
-        never saved. A reflection opened before this version simply has
-        no report.
+        """The analysis report on screen, with -- separate and optional, at
+        its end -- the "Download report" button. Shown, never saved. A
+        reflection opened before this version simply has no report.
 
         1 December 2026 (testers' feedback): a ready report is shown
         inside ONE folded section, closed by default, whose bar says what
-        is inside; the download stays outside it, just below. While the
-        report is being prepared, or if it failed, the "Analysis report"
-        heading and its message stay visible (nothing to open yet)."""
+        is inside. The download is the last thing inside that fold (product
+        owner's decision, same day). While the report is being prepared, or
+        if it failed, the "Analysis report" heading and its message stay
+        visible (nothing to open yet) and there is no download."""
         # Batch 2 (29 November 2026): the cards are already on screen; the
         # report is still being written in the background.
         if session.report_pending():
@@ -768,6 +768,10 @@ with error_boundary(
                     st.caption(T["ar_unverified_notice"].format(count=report["unverified_quote_count"]))
                 _safe_part("report questions", _questions)
                 st.caption(T["workspace_reminder"])
+                # 1 December 2026 (product owner's decision): the optional
+                # download is the last thing inside the fold, after the
+                # questions and the reminder.
+                _render_report_download(session, report, lens_questions)
         elif getattr(session, "analysis_report_failed", False):
             st.subheader(T["ar_header"])
             st.info(T["ar_failed_notice"])
@@ -783,14 +787,14 @@ with error_boundary(
                             session.retry_analysis_report()
                     session.save()
                     st.rerun()
-        else:
-            return
+            # No report yet, so nothing to download: the download appears
+            # (inside the fold) once a report exists.
 
-        # Separate and optional: the printable page, outside the fold so it
-        # can be downloaded without opening the report. Since the testers'
-        # feedback of 26 Nov 2026 it holds only the report (summary,
-        # detected items, the lenses' questions) -- no cards and no
-        # case text.
+    def _render_report_download(session, report, lens_questions):
+        """Separate and optional: the printable page, at the end of the
+        folded report (1 December 2026). Since the testers' feedback of
+        26 Nov 2026 it holds only the report (summary, detected items, the
+        lenses' questions) -- no cards and no case text."""
         try:
             page = build_reflection_report_html(
                 T, getattr(session, "reflection_lang", st.session_state.lang), session.case_ref,
@@ -1151,8 +1155,8 @@ with error_boundary(
             # now opens on its own, in place of the grid.)
 
         # November 2026 (EDE): after the eight cards, the analysis report
-        # (folded since 1 December 2026), with the optional download
-        # underneath it. (December 2026: only with the grid.)
+        # (folded since 1 December 2026), with the optional download at the
+        # end of the fold. (December 2026: only with the grid.)
         if not lens_open:
             st.divider()
 

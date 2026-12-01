@@ -9,7 +9,9 @@
   3. The on-screen analysis report is inside ONE folded section, closed
      by default, whose bar says what is inside; Summary, What was detected
      and Questions to reflect on are all inside it. The download button
-     stays outside it, just below.
+     and its explanation are the last thing inside it (moved inside the
+     same day); there is no download while the report is being prepared
+     or after it failed.
 
 The report part is run for real (pages/reflection_space.py), with a
 pretend Streamlit that records what is drawn and whether it is inside the
@@ -131,11 +133,17 @@ class _RecordingStreamlit:
         self._add("download", label)
 
 
+REPORT_FUNCTIONS = ("_render_analysis_report", "_render_report_download")
+
+
 def _report_function():
-    for node in ast.walk(ast.parse(PAGE)):
-        if isinstance(node, ast.FunctionDef) and node.name == "_render_analysis_report":
-            return compile(ast.Module(body=[node], type_ignores=[]), "reflection_space.py", "exec")
-    raise AssertionError("_render_analysis_report not found")
+    found = {node.name: node for node in ast.walk(ast.parse(PAGE))
+             if isinstance(node, ast.FunctionDef) and node.name in REPORT_FUNCTIONS}
+    missing = [name for name in REPORT_FUNCTIONS if name not in found]
+    if missing:
+        raise AssertionError(f"not found: {missing}")
+    return compile(ast.Module(body=[found[name] for name in REPORT_FUNCTIONS], type_ignores=[]),
+                   "reflection_space.py", "exec")
 
 
 REPORT = {
@@ -207,12 +215,22 @@ class FoldedReportTests(unittest.TestCase):
         self.assertIn("<mark", inside)
         self.assertIn("La etiqueta resume a la persona.", inside)
 
-    def test_download_stays_outside_the_fold(self):
+    def test_download_is_inside_the_fold_at_the_end(self):
         st = _run_report()
+        # Exactly one download button and one explanation, both inside the
+        # fold -- nothing left outside it.
         downloads = [(t, folds) for k, t, folds in st.drawn if k == "download"]
-        self.assertEqual(downloads, [(LANG_ES["rr_download_button"], ())])
+        self.assertEqual(downloads, [(LANG_ES["rr_download_button"], (self.FOLD,))])
         help_lines = [folds for k, t, folds in st.drawn if t == LANG_ES["rr_download_help"]]
-        self.assertEqual(help_lines, [()])
+        self.assertEqual(help_lines, [(self.FOLD,)])
+        # Order: ... questions, reminder, download button, its explanation.
+        # Nothing comes after it, inside or outside the fold.
+        texts = [t for _k, t, _f in st.drawn]
+        self.assertEqual(texts[-3:], [LANG_ES["workspace_reminder"], LANG_ES["rr_download_button"],
+                                      LANG_ES["rr_download_help"]])
+        self.assertLess(texts.index(f"**{LANG_ES['ar_questions_header']}**"),
+                        texts.index(LANG_ES["workspace_reminder"]))
+        self.assertTrue(all(self.FOLD in folds for _k, _t, folds in st.drawn))
 
     def test_report_being_prepared_is_not_folded(self):
         st = _run_report(pending=True)
@@ -223,6 +241,14 @@ class FoldedReportTests(unittest.TestCase):
         st = _run_report(report=None, failed=True)
         self.assertEqual(st.folds, [])
         self.assertIn(("info", LANG_ES["ar_failed_notice"], ()), st.drawn)
+
+    def test_no_download_while_preparing_or_after_a_failure(self):
+        for label, kwargs in (("preparing", {"pending": True}),
+                              ("failed", {"report": None, "failed": True})):
+            st = _run_report(**kwargs)
+            kinds_and_texts = [(k, t) for k, t, _f in st.drawn]
+            self.assertNotIn("download", [k for k, _t in kinds_and_texts], label)
+            self.assertNotIn(LANG_ES["rr_download_help"], [t for _k, t in kinds_and_texts], label)
 
 
 if __name__ == "__main__":

@@ -152,10 +152,12 @@ Requested by the EDE project team and approved by the project leads:
   the lenses; shown under the cards. Since 1 December 2026 it sits inside
   one folded section, closed by default ("Informe de análisis: resumen, lo
   que se ha detectado y preguntas para reflexionar"), with an optional
-  **Download report** button underneath it, outside the fold
+  **Download report** button and its explanation as the last thing inside
+  the fold, after the questions and the reminder sentence
   (`services/reflection_report_html.py`, printable page with anonymised
-  text only). If it fails, the cards still show and there is one Retry
-  button. Nothing is saved.
+  text only). "Finish reflection" stays below, outside the fold. While the
+  report is being prepared, or if it fails, there is no download; the
+  cards still show and there is one Retry button. Nothing is saved.
 - **Type colours** (`services/highlight.py`): one colour and underline
   style per type, the type also in words. Since 24 November 2026 the colours
   are solid with dark text (Sesgo yellow, Prejuicio red, Estereotipo blue,
@@ -413,7 +415,8 @@ Tests are organised by what they guard:
   destacadas" section and its texts are gone in three languages (also from
   the Help page); "View anonymised text" and "Lo que se ha detectado" still
   work; the analysis report is one folded section, closed by default, with
-  all three parts inside and the download outside
+  all three parts inside and the download (with its explanation) last
+  inside it; no download while the report is being prepared or has failed
 - `test_lens_focus_view.py` — December 2026, one lens at a time: the grid
   by default with report and download; one card on its own with Back,
   Previous and Next (greyed at the ends); "✓ Viewed" marks and the counter

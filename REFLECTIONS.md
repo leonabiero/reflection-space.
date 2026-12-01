@@ -116,10 +116,13 @@ saved; what is saved is unchanged; the download is unchanged.
   (EU "Analisi-txostena: laburpena, detektatu dena eta hausnartzeko
   galderak", EN "Analysis report: summary, what was detected and questions
   to reflect on"). Its content, colours, labels and order are unchanged.
-  The **Download report** button and its explanation stay outside, just
-  below the fold, so the report can be downloaded without opening it.
+  The **Download report** button and its explanation are the last thing
+  inside the fold, after the questions and the reminder sentence (moved
+  inside the same day, product owner's decision). "Terminar reflexión"
+  stays below, outside the fold. The downloaded file is unchanged.
   While the report is being prepared, or if it failed (with Retry), the
-  "Informe de análisis" heading and message stay visible, not folded.
+  "Informe de análisis" heading and message stay visible, not folded, and
+  there is no download (there is no report to download yet).
 
 Tests: `test_results_page_tidy.py` (and small updates to
 `test_analysis_report.py`, `test_testers_feedback_26nov.py`,
