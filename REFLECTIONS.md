@@ -1,5 +1,97 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## 1 December 2026 update — names at the start of a sentence
+
+**The privacy gap.** A capitalised word at the start of a sentence or line
+was only hidden when it was on the built-in first-names list or was written
+as a name somewhere else in the text. So "Yerai tiene problemas en el
+colegio." (Yerai is not on the list) reached the AI. So did "Mikel's mother
+called." (even though Mikel is on the list), and Basque names with a case
+ending ("Mikelek esan du", "Aneren ama"), in any position. In the middle
+of a sentence, "Mikel", "Mikelekin" and "Mikelen" were counted as three
+different people, and "spoke to Mikel's mother" became "[LOCATION] mother".
+
+**How the new rule decides.** A capitalised word at the start of a sentence
+or line is hidden as a person when a **clue** follows it and it is **not an
+ordinary word**.
+- *Clues:* a verb of something people do right after it ("Yerai tiene /
+  dice / vive", "Kerman says / lives / attends", Basque "Kerman gaur etorri
+  da", "Kermanek esan du"); "and his / y su / eta bere" + a family word; a
+  possessive ("Yerai's"); a Basque genitive + a family word ("Zaloaren
+  ama"); two names joined by and / y / e / eta + a plural verb ("Yerai y
+  Zaloa tienen…", "Kerman eta Ane etorri dira").
+- *Weak verbs need a second sign.* "is", "was", "es", "está", "ha", and a
+  Basque "… -a da" also follow ordinary nouns ("Breakfast is often skipped",
+  "Transporte es una dificultad", "Garraioa zailtasuna da"). After them the
+  word is only hidden with an age ("is twelve", "hamabi urtekoa da"), a
+  person word ("is her brother", "está en casa"), a person verb further on
+  ("has been living") or the same word written as a name again. "has" +
+  something owned counts as a strong clue ("Yerai has behavioural
+  problems").
+- *Basque grammar:* before "du / dio / ditu" the one who acts carries -k
+  ("Yeraik dio"); a bare first word there is not the subject ("Ikastolan
+  arazoak ditu" = "at school he has problems") and is left alone.
+- *Ordinary words stay visible:* the existing safe-word, function-word,
+  origin and place lists; a new list of sentence openers and common nouns
+  in the three languages (Today, Housing, Mum / Hoy, Vivienda, Mamá / Gaur,
+  Etxebizitza, Gurasoak…); a word also written in small letters in the same
+  text; abstract nouns (-tion, -ment, -ción, -idad, -tasun, -zioa…, except
+  real names such as Soledad, Concepción, Purificación, Visitación,
+  Natividad, Caridad, Florence); verbs used as the first word ("Tiene…",
+  "Etorri da…"); Basque place words with a place ending ("Ikastolan",
+  "Ospitalera", "Etxean").
+- *Headings and PDF lines:* a heading or label is never hidden for its
+  shape ("Situación familiar", "Objetivos:", "Family situation", "Egoera
+  familiarra" stay). A clue wins even on a short line or a line ending with
+  a colon ("Yerai refiere:", "Kerman says:", a sentence broken by a PDF).
+  The words after a line break are only read when the next line goes on in
+  small letters.
+- *Privacy first:* names on the list stay hidden everywhere, as before;
+  nothing hidden before is shown now.
+
+**One number per person; Basque endings.** "Mikel", "Mikel's", "Mikelek",
+"Mikelekin", "Mikelen" are one person. The ending stays straight after the
+placeholder, as Basque writes endings on acronyms ("EHUko"), so the
+sentence still reads: "[PERTSONA 1]ek esan du", "[PERTSONA 2]ren ama",
+"[PERTSONA 1]rekin", "[PERSON 1]'s mother". The ending only shows whether
+the name ends in a vowel or a consonant. Endings recognised: -k/-ek,
+-(r)en, -(r)i, -(r)ekin, -(r)entzat, -(r)engana, -(r)engan, -(r)engatik
+(with the doubled r of Iker → Ikerrek). The ending is only split off when
+the name is known (on the list, written alone elsewhere, or seen with two
+different endings); otherwise the whole word is hidden ("Yeraik dio" →
+"[PERTSONA 1] dio"), so "Karen" is never read as "Kar" + "en". The Basque
+-z / -ez is not used, because "Martínez" would read as "Martín" + "ez".
+Names in capitals with an ending ("MIKELEK ESAN DU") are caught too, and the
+text keeps its capitals.
+
+**Measured on invented notes** (kept outside the repository; written for
+this purpose, never from real cases):
+
+| Set | Names caught before | after | Ordinary words newly hidden by mistake |
+|---|---|---|---|
+| Tuning set (36 notes) | 13 / 92 | 92 / 92 | 0 of 101 ordinary sentence starts |
+| Harder tuning notes (9, full of ordinary openers) | 3 / 9 | 9 / 9 | 0 of 68 |
+| Fresh set (18 notes, written after tuning, not used to tune) | 20 / 59 | 59 / 59 | 0 of 56 |
+
+The few words hidden by mistake in these notes ("Improve school",
+"Balorazioa", "June", "Health", "Osasuna", "Papeleo", "domicilio es
+adecuado") were already hidden by older rules, before this change. Before
+the second-sign rule for weak verbs, the harder notes showed 25 mistakes
+in 68; that is why it was added.
+
+**Known limits.** A name with no clue after it is still visible if it is
+not on the list and appears nowhere else ("Kerman, este año, repite curso.",
+"Kerman was referred by the GP." with no other mention). A bare Basque name
+before "du / ditu" ("Kerman arazoak ditu", without the -k) is not caught.
+A name that is not on the list and is also an everyday word written in
+small letters in the same text stays visible, even with a clue ("Luz tiene
+tres hijos. Les cortaron la luz."): the small-letters protection wins.
+Names on the list ("Rosa … una camiseta rosa") are not affected. The notes were written by the same person who wrote the
+rule, so real-world results will be somewhat lower; EDE's own test texts
+are the real check.
+
+Tests: `test_anonymizer_sentence_start_names.py`.
+
 ## 1 December 2026 update — tidier results page
 
 Testers found the results page too long and repetitive. Nothing new is
@@ -59,9 +151,8 @@ taken for a name.
   `services/anonymizer.py`.
 - Spanish and Basque had no equivalent problem ("en el colegio",
   "ikastolan" were already left visible). Nothing changed there.
-- Still open (next task): a name that is NOT on the list, written only at
-  the start of a sentence, is still visible, as is a possessive at the
-  start of a sentence ("Mikel's mother ...").
+- (Closed on 1 December 2026, see the entry above: names written only at
+  the start of a sentence, and possessives such as "Mikel's mother ...".)
 
 **English heading.** The report's questions heading now says "Questions to
 reflect on" (as on the cards), on screen and in the download. Spanish and

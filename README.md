@@ -77,7 +77,11 @@ bias tends to appear (sex, origin, nationality, migration status, religion,
 exact age, health, substance use, disability, sexual orientation). The
 placeholders are written in the language of the reflection (Spanish
 `[DIRECCIÓN]`, Basque `[HELBIDEA]`, English `[ADDRESS]`); the words live in
-`services/locales/*.py` (`anon_placeholders`). See `REFLECTIONS.md`. What
+`services/locales/*.py` (`anon_placeholders`). Since December 2026 a name
+written only at the start of a sentence is hidden too when the words after
+it show it is a person ("Yerai tiene…", "Mikel's mother…", "Kerman eta Ane
+etorri dira"), and Basque case endings stay after the placeholder with the
+person's number ("[PERTSONA 1]ek esan du"). See `REFLECTIONS.md`. What
 each placeholder means is explained in plain words, in all three languages,
 on the System Administration anonymiser test, under "View anonymised text"
 and in Help. The Qdrant search service,
@@ -390,6 +394,11 @@ Tests are organised by what they guard:
   the Help page); "View anonymised text" and "Lo que se ha detectado" still
   work; the analysis report is one folded section, closed by default, with
   all three parts inside and the download outside
+- `test_anonymizer_sentence_start_names.py` — December 2026: names at the
+  start of a sentence or line (including names not on the first-names
+  list), possessives ("Mikel's"), Basque case endings with one number per
+  person ("[PERTSONA 1]ek"), two names joined by and / y / eta, ordinary
+  sentence openers and headings staying visible, and PDF line breaks
 - `test_simple_reflection_screen.py` — the simplified screen: typed text vs
   uploaded document, the AI only ever receiving anonymised text, no fallback
   when anonymisation fails, the chosen language reaching every AI call

@@ -57,6 +57,17 @@ adds, without removing any earlier rule:
   are still hidden, including names typed in small letters after a
   "Nombre y apellidos:" label.
 
+1 December 2026 -- names at the start of a sentence
+---------------------------------------------------
+* A capitalised word at the start of a sentence or line is hidden as a
+  person when the words after it show it is one (a person verb, a family
+  word, a possessive, two names joined by and / y / eta + a plural verb)
+  and it is not an ordinary word ("Yerai tiene problemas...", "Mikel's
+  mother called."). See _find_sentence_start_names.
+* One number per person in every form: "Mikel", "Mikel's", "Mikelek",
+  "Mikelekin", "Mikelen". The ending stays after the placeholder
+  ("[PERTSONA 1]ek esan du").
+
 The function is idempotent: anonymizing already-anonymized text changes
 nothing (callers rely on this, because it
 re-anonymizes excerpts that were already anonymized at index time).
@@ -1009,14 +1020,21 @@ def _replace_proper_names(text: str, known_names: set, people=None) -> str:
                 return _process(phrase[:head_end]) + phrase[head_end:]
         return _process(phrase)
 
+    supported = _supported_name_bases(text, known_names)
+
     def _process(phrase):
         if "\n" in phrase:
             # A name across line breaks: see _join_name_lines.
             return _join_name_lines(phrase, _classify, people, known_names)
         kind = _classify(phrase)
         if kind[0] == "name":
-            _record_name_tokens(kind[2], known_names)
-            return kind[1] + people.tag(kind[2])
+            core, end = kind[2], ""
+            if " " not in core:
+                # (December 2026) "Gero Mikelekin": the person is Mikel and
+                # the ending stays after the placeholder.
+                core, end = _resolve_name_base(core, supported)
+            _record_name_tokens(core, known_names)
+            return kind[1] + people.tag(core) + end
         return kind[1]
 
     def _classify(phrase):
@@ -1035,7 +1053,9 @@ def _replace_proper_names(text: str, known_names: set, people=None) -> str:
         # Sentence-start function word glued to a name ("Hoy Pedro ...",
         # "La Usuaria ..."): keep the function word, redact the rest.
         lead = []
-        while tokens and tokens[0].lower() in _STOPWORDS:
+        # (December 2026) Also ordinary opening adverbs: "Later Yerai's
+        # sister" keeps "Later".
+        while tokens and (tokens[0].lower() in _STOPWORDS or tokens[0].lower() in _START_ADVERBS):
             lead.append(tokens.pop(0))
         if not tokens:
             return ("keep", phrase)
@@ -1155,6 +1175,552 @@ def _looks_like_place(text: str, start: int) -> bool:
     return len(words) >= 2 and words[-1] == "de" and words[-2] in _PLACE_NOUNS
 
 
+# ---------------------------------------------------------------------------
+# Names at the start of a sentence (December 2026)
+# ---------------------------------------------------------------------------
+# A capitalised word at the start of a sentence or line proves nothing by
+# its shape, so until now it was only hidden when it was on the first-names
+# list or was written as a name somewhere else. An unusual name used only at
+# sentence starts ("Yerai tiene problemas en el colegio.") reached the AI,
+# as did a name with an English possessive ("Mikel's mother called.") or a
+# Basque case ending ("Mikelek esan du", "Aneren ama").
+#
+# Such a word is now hidden when it shows a CLUE and passes every
+# PROTECTION (see _find_sentence_start_names):
+#   clues       a singular person verb right after it ("Yerai tiene",
+#               "Kerman says", "Kerman gaur etorri da"); "and his / y su /
+#               eta bere" + a family word; a possessive ("Yerai's"); a
+#               Basque genitive + a family word ("Zaloaren ama"); or two
+#               names joined by and / y / e / eta + a PLURAL person verb
+#               ("Kerman eta Ane etorri dira").
+#   protections the safe-word, stop-word, origin and place lists; ordinary
+#               sentence openers and common nouns (_START_ORDINARY_WORDS);
+#               the word also written in small letters in the same text;
+#               abstract-noun endings ("Comunicación", "Attendance");
+#               verbs used as the first word ("Tiene", "Etorri").
+# A heading or a label line is never hidden by its shape: every hide needs
+# a clue, and a clue counts even on a short line or one ending with a colon
+# ("Yerai refiere:", a sentence broken across PDF lines).
+#
+# Names keep ONE number however they are written: "Mikel", "Mikel's",
+# "Mikelek", "Mikelekin", "Mikelen" are the same person. The ending is kept
+# after the placeholder so the sentence still reads: "[PERTSONA 1]ek esan
+# du", "[PERSON 1]'s mother". (Basque writes endings straight onto acronyms
+# the same way: "EHUko".) The Basque instrumental -z / -ez is NOT treated as
+# a person ending: "Martínez" would otherwise read as "Martín" + "ez".
+
+_VOWELS = set("aeiouáéíóú")
+_BASQUE_ENDINGS_AFTER_VOWEL = ("rengatik", "rentzat", "rengana", "rengan", "rekin", "ren", "ri", "k")
+_BASQUE_ENDINGS_AFTER_CONSONANT = ("engatik", "entzat", "engana", "engan", "ekin", "en", "ek", "i")
+# Every ending that may follow a known name ("Iker" + "rek" = "Ikerrek").
+_NAME_ENDINGS = sorted(set(_BASQUE_ENDINGS_AFTER_VOWEL) | set(_BASQUE_ENDINGS_AFTER_CONSONANT)
+                       | {"rek", "'s", "’s", "'", "’"}, key=len, reverse=True)
+_NAME_ENDINGS_RE = "|".join(re.escape(e) for e in _NAME_ENDINGS)
+_POSSESSIVE_END_RE = re.compile(r"^(?P<base>.{2,}?)(?P<end>['’]s|(?<=s)['’])$")
+
+# Ordinary words that often start a sentence or a line: adverbs, pronouns,
+# relatives and common nouns of case notes (EN / ES / EU). Compared in lower
+# case. The adverbs are also never swallowed into a name ("Later Yerai's"
+# keeps "Later").
+_START_ADVERBS = set("""
+today yesterday tomorrow later currently recently previously initially finally
+overall generally usually sometimes always never now then however therefore
+meanwhile afterwards subsequently consequently unfortunately fortunately
+apparently perhaps maybe although because since unless once whilst there here
+next last first again still also besides moreover nevertheless instead
+otherwise lately soon tonight
+hoy ayer mañana actualmente después despues luego entonces además ademas
+asimismo finalmente posteriormente anteriormente inicialmente previamente
+recientemente generalmente normalmente habitualmente siempre nunca ahora
+todavía todavia aún quizás quizas quizá quiza también tambien tampoco
+gaur atzo bihar gero orain oraindik beti inoiz bestalde gainera azkenik
+lehenik hasieran orduan ondoren aurretik geroago
+""".split())
+_START_ORDINARY_WORDS = _START_ADVERBS | set("""
+it its this that what which who whom whose why how where everyone everybody
+someone somebody nobody nothing everything something anything none each both
+all several many most some few another other others such no yes
+mum mom dad mummy daddy mother father parents parent grandmother grandfather
+grandma granny grandad grandpa nan aunt uncle sister brother son daughter
+baby child children kids boy girl woman man men women people staff teacher
+teachers tutor doctor nurse police school college class housing family money
+rent debt debts attendance behaviour behavior progress communication
+engagement safety health hygiene language football sport music work job
+employment benefits medication motivation sleep mood food diet weight
+objectives objective goals goal recommendation recommendations plan actions
+action agreed home visit flat house room bedroom kitchen court office meeting
+session appointment call letter information concerns concern risk risks
+support help advice contact income debt friends friend neighbours
+neighbour landlord council everything relationship relationships
+esto eso aquello todo todos todas nadie nada algo alguien cada ambos ambas
+varios varias muchos muchas otro otra otros otras
+mamá mama papá papa madre padre abuela abuelo tía tia tío tio hermana hermano
+hija hijo bebé bebe niño nino niña nina profesorado profesora profesor
+tutora colegio escuela instituto clase vivienda familia dinero alquiler
+deudas deuda asistencia conducta comportamiento progreso comunicación
+seguridad salud higiene idioma fútbol futbol deporte música musica trabajo
+empleo prestaciones medicación medicacion motivación motivacion sueño
+ánimo animo alimentación alimentacion peso metas meta acciones acuerdos
+próximos proximos pasos visita piso casa habitación habitacion cocina
+policía juzgado médico medico médica medica enfermera reunión reunion
+sesión sesion cita llamada carta nota información informacion preocupación
+preocupacion riesgo apoyo ayuda ingresos comida amigos amigas amigo amiga
+relación relacion relaciones alternativas movilidad higiene notas
+nadie gente personal
+ama aita amona aitona izeba osaba ahizpa arreba anaia neba alaba semea
+haurra umea umeak haurrak gurasoak guraso irakaslea irakasleak tutorea
+tutoreak ikastola eskola institutua etxebizitza etxea familia dirua
+alokairua zorrak zorra asistentzia jokabidea portaera aurrerapena
+komunikazioa segurtasuna osasuna higienea hizkuntza futbola kirola musika
+lana enplegua laguntzak laguntza botikak medikazioa motibazioa aurrekariak
+laburpena helburuak helburua gomendioa balorazioa ebaluazioa plana
+ekintzak hurrengo urratsak bisita pisua logela sukaldea polizia epaitegia
+medikua erizaina zentroa bilera saioa hitzordua deia gutuna txostena
+oharra informazioa kezka kezkak arriskua harremana harremanak egoera
+arazoa arazoak gela lagunak bizilagunak denak dena guztiak inor ezer zerbait
+norbait bakoitza biak hau hori hura hauek horiek
+duela aurten iaz lehen bart goizean arratsaldean gauean astelehenean
+bizi nahi ezin behar gai prest ados pozik triste gaixo ondo gaizki
+kezkatuta haserre lanean etxean beharrezkoa garrantzitsua zaila erraza
+atea leihoa mahaia ohea komuna bainugela egongela korridorea eskailera
+igogailua giltza argia ura berogailua kalefakzioa hozkailua janaria autoa
+eguna astea hilabetea urtea goiza arratsaldea gaua ordua mezua agiria
+paperak dokumentazioa hezkuntza ikasturtea notak emaitzak jarrera
+osasun ospitalea bulegoa kalea herria auzoa denda lantegia
+""".split())
+
+# Verbs that, right after a word, show that the word is a person (singular:
+# notes are about one person; plural nouns such as "Gurasoak etorri dira"
+# are common). English and Spanish: the verb must come straight after, or
+# after one or two small words ("no", "also", "se"...).
+# STRONG verbs are things people do (say, live, attend, want...): enough on
+# their own. WEAK verbs ("is", "es", "ha", "seems"...) follow ordinary nouns
+# just as often ("Breakfast is often skipped", "Transporte es una
+# dificultad"), so they also need a second sign of a person: an age, a
+# person word ("is her brother", "está en casa"), a person verb further on
+# ("has been living"), or the same word written as a name again.
+_PERSON_VERBS_STRONG = set("""
+says said lives lived works worked attends attended goes went wants wanted
+explains explained reports reported arrives arrived missed misses refuses
+refused came comes told tells feels felt asks asked agrees agreed called
+calls stays stayed sleeps slept enjoys enjoyed likes liked mentions
+mentioned describes described shares shared spends spent studies studied
+states stated admits admitted denies denied plays played cries cried
+receives received hopes hoped tries tried wishes wished informs informed
+discloses disclosed confirms confirmed visits visited speaks spoke cares
+cared refused complains complained insists insisted thinks thought knows
+knew loves loved hates hated
+tiene tenía tenia dice dijo decía decia vive vivía vivia trabaja trabajaba
+acude acudió acudio asiste asistió asistio quiere quería queria refiere
+refirió refirio explica explicó explico manifiesta manifestó manifesto
+llega llegó llego comenta comentó comento vino viene va iba cuenta contó
+conto expresa expresó expreso indica indicó indico señala señaló senalo
+reconoce reconoció reconocio niega negó nego relata relató relato siente
+sentía sentia pide pidió pidio comparte compartió compartio duerme estudia
+estudió estudio juega jugó jugo llama llamó llamo acepta aceptó acepto
+rechaza rechazó rechazo informa informó informo cuida cuidó cuido sale
+salió salio vuelve volvió volvio convive convivía convivia piensa pensaba
+sabe sabía sabia quiso falta faltó falto llora lloró lloro
+""".split())
+_PERSON_VERBS_WEAK = set("""
+has hasn't had is isn't was wasn't seems seemed needs needed does doesn't
+did didn't will won't would can can't could cannot should must appears
+appeared looks looked shows showed returns returned left leaves moved moves
+started starts stopped continues continued takes took gets got keeps kept
+became becomes remains remained helps helped lost loses
+tuvo es era fue está esta estaba estuvo ha había habia habrá habra hace hizo
+muestra mostró mostro presenta presentó presento parece parecía parecia
+necesita necesitaba sigue siguió siguio continúa continua continuó continuo
+entra entró entro lleva llevó llevo puede podía podia debe debía debia
+mantiene mantuvo
+""".split())
+_PERSON_VERBS_SINGULAR = _PERSON_VERBS_STRONG | _PERSON_VERBS_WEAK
+_PERSON_VERBS_PLURAL_STRONG = set("""
+came come say said live lived work worked attend attended go went want
+wanted share shared arrived arrive spoke speak agree agreed refuse refused
+explain explained report reported told tell visit visited met argue argued
+dicen dijeron decían decian vinieron vienen viven vivían vivian acuden
+acudieron asisten trabajan trabajaban comparten compartían compartian
+quieren querían querian refieren refirieron explican explicaron manifiestan
+manifestaron llegan llegaron van iban cuentan piden discuten duermen salen
+vuelven conviven
+""".split())
+_PERSON_VERBS_PLURAL_WEAK = set("""
+have haven't are aren't were weren't need needed feel felt seem seemed stay
+stayed sleep slept
+tienen tenían tenian tuvieron son eran fueron están estan estaban han
+habían habian necesitan mantienen
+""".split())
+_PERSON_VERBS_PLURAL = _PERSON_VERBS_PLURAL_STRONG | _PERSON_VERBS_PLURAL_WEAK
+# "has"/"ha" + a past participle is only a helper verb ("Contact has been
+# difficult"); "has" + anything else is having ("Yerai has problems").
+_EN_PARTICIPLES = set("been had done gone made seen said told left got kept taken given become come "
+                      "found lost known shown".split())
+# Words after a weak verb that point to a person.
+_PERSON_PREDICATE_WORDS = set("""
+mother father mum dad son daughter brother sister partner husband wife aunt
+uncle grandmother grandfather cousin student pupil boy girl woman man child
+baby teenager teen parent carer client single pregnant home prison absent
+unemployed married divorced separated widowed ill sick tired upset angry sad
+happy worried anxious shy withdrawn calm old years
+madre padre hermano hermana hijo hija tío tio tía tia abuela abuelo primo
+prima pareja alumno alumna estudiante chico chica mujer hombre niño nino
+niña nina menor usuario usuaria joven adolescente bebé bebe embarazada casa
+prisión prision años anos mayor pequeño pequeno pequeña pequena soltera
+soltero casada casado separada separado viuda viudo triste contento
+contenta preocupada preocupado nerviosa nervioso enferma enfermo cansada
+cansado tranquila tranquilo ausente
+ama aita anaia arreba ahizpa neba semea alaba izeba osaba amona aitona
+lehengusua ikaslea mutila neska emakumea gizona haurra umea gaztea nerabea
+haurdun etxean kartzelan urte urteko urtekoa ezkonduta bananduta pozik
+kezkatuta urduri gaixo nekatuta lasai
+""".split())
+# Person verbs further on after a weak verb ("has been living", "ha
+# faltado", "no ha venido").
+_PERSON_VERB_FORMS_LATER = set("""
+living working attending staying sleeping crying refusing asking saying
+missing coming going arrived attended refused missed lived worked told
+said complained
+viviendo trabajando acudiendo asistiendo durmiendo llorando diciendo
+acudido asistido dicho referido vivido trabajado llegado venido ido faltado
+negado llorado manifestado explicado comentado
+""".split())
+# Basque verbs of people, in the forms used before an auxiliary
+# ("etorri da", "esan du", "joaten da", "nahi du").
+_BASQUE_PERSON_PARTICIPLES = set("""
+etorri joan bizi egon ibili iritsi heldu itzuli gelditu geratu sartu irten
+atera ezkondu banandu jaio hil esan azaldu adierazi kontatu eskatu ukatu
+onartu deitu ikusi entzun ikasi bete nahi ezin behar gaixotu sentitu
+pentsatu erabaki hasi bukatu amaitu jan edan lo negar
+etortzen joaten bizitzen egoten ibiltzen iristen itzultzen esaten azaltzen
+adierazten kontatzen eskatzen ukatzen onartzen deitzen ikusten entzuten
+ikasten betetzen sentitzen pentsatzen
+etorriko joango esango biziko
+""".split())
+_BASQUE_LOCATED_AUX = {"dago", "zegoen"}
+# Basque puts the verb later in the sentence, so the auxiliary may come up
+# to four words after the name ("Kerman gaur bulegora etorri da").
+_BASQUE_AUX_SINGULAR = set("da du dio dago zen zuen zegoen ditu zituen dauka zeukan daki zekien "
+                           "doa dator dabil zaio zitzaion".split())
+# With these (transitive) auxiliaries the person who acts carries the ending
+# -k / -ek ("Yeraik dio", "Kermanek esan du"); a word without it is not the
+# one who acts ("Ikastolan arazoak ditu" = "at school he has problems").
+_BASQUE_AUX_TRANSITIVE = set("du dio zuen ditu zituen dauka zeukan daki zekien".split())
+# Common Basque nouns of places and everyday life, as stems: with a place
+# ending ("Ikastolan", "Ospitalera", "Etxean", "Bulegotik") the first word
+# of a sentence is a place, never a person (people take -rengan, -rengana).
+_BASQUE_PLACE_NOUN_STEMS = set("""
+etxe etxebizitza ikastola eskola institutu ospitale bulego gela kale herri
+auzo zentro lan lantegi denda merkatu parke plaza osasun anbulatorio klinika
+epaitegi komisaria udaletxe pisu logela sukalde egoitza harrera aterpe
+liburutegi kiroldegi tren autobus geltoki kanpo barru hiri
+""".split())
+_BASQUE_AUX_PLURAL = set("dira dute daude ziren zuten zeuden dituzte zituzten dabiltza datoz "
+                         "doaz zaie".split())
+_CLUE_FILLERS = set("""
+not also still never always often usually now then just only really already
+sometimes no ya también tambien tampoco todavía todavia aún aun siempre
+nunca se le lo la les me nos sí solo sólo casi ez ere oraindik beti inoiz
+bakarrik oso orain gaur atzo
+""".split())
+_JOINERS = {"and", "y", "e", "eta"}
+_FAMILY_POSSESSIVES = {"his", "her", "their", "su", "sus", "bere"}
+_FAMILY_WORDS = set("""
+mother father mum mom dad son daughter brother sister partner husband wife
+boyfriend girlfriend child children kids baby grandmother grandfather
+grandma grandad granny aunt uncle cousin cousins family parents siblings
+sons daughters brothers sisters carer stepfather stepmother
+madre padre mamá papá hijo hija hijos hijas hermano hermana hermanos
+hermanas pareja marido mujer esposo esposa novio novia abuela abuelo abuelos
+tía tío primo prima familia bebé niños padrastro madrastra
+ama aita amak aitak semea alaba anaia arreba ahizpa neba bikotekidea
+senarra emaztea amona aitona izeba osaba lehengusua lehengusina familia
+haurra umea umeak haurrak gurasoak
+""".split())
+
+# Endings of abstract nouns ("Comunicación", "Attendance", "Komunikazioa"),
+# and real first names that end the same way (they stay possible names).
+_ABSTRACT_ENDINGS = (
+    "tion", "tions", "sion", "sions", "ment", "ments", "ness", "ity", "ities", "ance",
+    "ence", "ancy", "ency", "ing", "ings", "ship", "ism",
+    "ción", "cion", "ciones", "sión", "sion", "siones", "miento", "mientos", "mente",
+    "ncia", "ncias", "idad", "idades", "ismo",
+    "tasun", "tasuna", "tasunak", "keta", "ketak", "zioa", "zioak", "pena", "penak", "tza", "tzak",
+)
+_NAMES_WITH_ABSTRACT_ENDINGS = set("""
+soledad trinidad natividad caridad piedad felicidad asunción asuncion
+encarnación encarnacion concepción concepcion purificación purificacion
+visitación visitacion consolación consolacion anunciación anunciacion
+presentación presentacion ascensión ascension adoración adoracion
+resurrección resurreccion clemente vicente inocencia clemencia prudencia
+providencia florencia constancia laurence florence terence clarence
+constance prudence arantza aintza
+""".split())
+
+_WORD_TOKEN_RE = re.compile(r"[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’]*")
+_AFTER_TOKEN_RE = re.compile(
+    r"\[[^\]\n]*\]|[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ'’\-]*|\d+|\n|[.!?;:,()«»\"“”…]|[^\s]")
+_AFTER_STOP = set(".!?;:,()«»\"“”…")
+
+
+def _name_readings(word):
+    """The ways `word` can be a name plus an ending, most likely first:
+    [("Mikel", "'s")], [("Mikel", "ek"), ("Mikele", "k")], ... Empty when
+    it has no such ending. Never changes the text."""
+    m = _POSSESSIVE_END_RE.match(word)
+    if m:
+        return [(m.group("base"), m.group("end"))]
+    low = word.lower()
+    readings = []
+    for end in _BASQUE_ENDINGS_AFTER_VOWEL:
+        if low.endswith(end) and len(word) - len(end) >= 3:
+            base = word[: -len(end)]
+            if base[-1].lower() in _VOWELS:
+                readings.append((base, word[len(base):]))
+    for end in _BASQUE_ENDINGS_AFTER_CONSONANT:
+        if low.endswith(end) and len(word) - len(end) >= 3:
+            base = word[: -len(end)]
+            if base[-1].lower() not in _VOWELS:
+                if base.lower().endswith("rr"):
+                    base = base[:-1]        # "Ikerrek" = "Iker" + "rek"
+                if len(base) >= 3:
+                    readings.append((base, word[len(base):]))
+    if low.endswith("ek"):
+        # Ergative "-ek" usually follows a consonant ("Kermanek").
+        readings.sort(key=lambda r: r[1].lower() not in ("ek", "rek"))
+    return readings
+
+
+def _is_listed_name_form(word):
+    """A first name on the list, alone or with an ending ("Mikelek")."""
+    if _fold(word) in _FIRST_NAMES_FOLDED:
+        return True
+    return any(_fold(b) in _FIRST_NAMES_FOLDED for b, _ in _name_readings(word))
+
+
+def _supported_name_bases(text, known_names):
+    """Folded words that may be the base of a name with an ending: listed
+    first names, names found so far, capitalised words written on their
+    own, and a base shared by two different forms ("Zaloak", "Zaloaren")."""
+    caps = {m.group(0) for m in _SINGLE_CAPITALISED_RE.finditer(text)}
+    supported = set(_FIRST_NAMES_FOLDED) | {_fold(n) for n in known_names} | {_fold(w) for w in caps}
+    forms = {}
+    for w in caps:
+        for base, _ in _name_readings(w):
+            forms.setdefault(_fold(base), set()).add(w)
+    supported |= {b for b, ws in forms.items() if len(ws) >= 2}
+    return supported
+
+
+def _resolve_name_base(word, supported):
+    """(base, ending) for a word known to be a person. A possessive is
+    always split off; a Basque ending only when the base is supported
+    (otherwise "Karen" could be read as "Kar" + "en")."""
+    readings = _name_readings(word)
+    if readings and readings[0][1][:1] in ("'", "’"):
+        return readings[0]
+    for base, end in readings:
+        if _fold(base) in supported:
+            return base, end
+    return word, ""
+
+
+def _is_abstract_noun(low):
+    return low not in _NAMES_WITH_ABSTRACT_ENDINGS and low.endswith(_ABSTRACT_ENDINGS)
+
+
+def _protected_start_word(word, lower_words):
+    """True when a capitalised first word is an ordinary word, not a name."""
+    forms = [word] + [b for b, _ in _name_readings(word)]
+    for form in forms:
+        low = form.lower()
+        folded = _fold(form)
+        # A real first name that is also an ordinary word ("Soledad" /
+        # "la soledad") is not made safe by the small-letters check: with a
+        # clue after it, it is far more likely the person.
+        written_small = folded in lower_words and low not in _NAMES_WITH_ABSTRACT_ENDINGS
+        if (_is_safe_word(form) or low in _START_ORDINARY_WORDS or folded in _START_ORDINARY_FOLDED
+                or _is_known_place(form) or written_small
+                or low in _PERSON_VERBS_SINGULAR or low in _PERSON_VERBS_PLURAL
+                or low in _BASQUE_AUX_SINGULAR or low in _BASQUE_AUX_PLURAL
+                or _is_abstract_noun(low)):
+            return True
+    low = word.lower()
+    # A Basque past participle as the first word ("Etorri da", "Azaldu du").
+    if len(low) >= 4 and low.endswith(("tu", "du")):
+        return True
+    # A Basque place word with a place ending ("Ikastolan", "Ospitalera").
+    for end in _BASQUE_PLACE_SUFFIXES + ("etan", "tan", "ean", "ra", "tik"):
+        if low.endswith(end) and len(low) - len(end) >= 3:
+            stem = low[: -len(end)]
+            for s in (stem, stem[:-1] if stem.endswith("a") else stem + "a"):
+                if (s in _BASQUE_PLACE_NOUN_STEMS or s in _START_ORDINARY_WORDS
+                        or _is_safe_word(s) or _fold(s) in lower_words):
+                    return True
+    return False
+
+
+def _words_after(text, pos, limit=7):
+    """The words after `pos` in the same sentence (a placeholder counts as
+    one word). A line break is crossed only when the next line goes on in
+    small letters, as a sentence broken by a PDF does."""
+    words = []
+    tokens = _AFTER_TOKEN_RE.findall(text[pos:pos + 300])
+    for i, tok in enumerate(tokens):
+        if tok == "\n":
+            nxt = next((t for t in tokens[i + 1:] if t != "\n"), "")
+            if not nxt or not nxt[0].islower():
+                break
+            continue
+        if tok in _AFTER_STOP:
+            break
+        if tok[0].isalpha() or tok[0].isdigit() or tok.startswith("["):
+            words.append(tok)
+            if len(words) >= limit:
+                break
+    return words
+
+
+_NOT_AGE_NUMBERS = {"un", "una", "uno", "bat", "one", "a"}
+
+
+def _person_sign(words):
+    """An age or a person word among `words` ("is twelve", "is her older
+    brother", "está en casa", "hamabi urtekoa")."""
+    for w in words:
+        low = w.lower()
+        if w.isdigit() or (low in _NUMBER_WORDS and low not in _NOT_AGE_NUMBERS):
+            return True
+        if low in _PERSON_PREDICATE_WORDS or low in _PERSON_VERB_FORMS_LATER:
+            return True
+    return False
+
+
+def _verb_strength(words, strong, weak, basque_aux, other_basque_aux, ergative=True):
+    """How strongly the verb after a word shows a person: "strong",
+    "weak" (needs a second sign) or None.
+    `ergative`: the word carries the Basque ending -k / -ek, needed by the
+    one who acts before a transitive auxiliary ("Yeraik dio")."""
+    # English / Spanish: the verb straight after (small words allowed).
+    for i, w in enumerate(words[:3]):
+        if w in strong:
+            return "strong"
+        if w in weak:
+            rest = words[i + 1:i + 4]
+            if w in ("has", "had") and rest and rest[0] not in _CLUE_FILLERS \
+                    and rest[0] not in _EN_PARTICIPLES and not rest[0].endswith("ed"):
+                return "strong"     # "Yerai has behavioural problems"
+            return "strong" if _person_sign(rest) else "weak"
+        if w in basque_aux or w in other_basque_aux or w not in _CLUE_FILLERS:
+            break
+    # Basque: the auxiliary later in the sentence.
+    for i, w in enumerate(words[:5]):
+        if w in _JOINERS or w in other_basque_aux:
+            return None
+        if w not in basque_aux:
+            continue
+        if w in _BASQUE_AUX_TRANSITIVE and not ergative:
+            return None
+        before = [x for x in words[:i] if x not in ("ez", "ere")]
+        prev = before[-1] if before else ""
+        nxt = words[i + 1:i + 4] if i and words[i - 1] == "ez" else []
+        if (prev in _BASQUE_PERSON_PARTICIPLES or any(x in _BASQUE_PERSON_PARTICIPLES for x in nxt)
+                or (w == "dio" and not before)):
+            return "strong"         # "etorri da", "esan du", "Yeraik dio"
+        if w in _BASQUE_LOCATED_AUX and prev in _PERSON_PREDICATE_WORDS:
+            return "strong"         # "etxean dago", "kartzelan dago"
+        if ergative and w in ("ditu", "zituen", "dauka", "zeukan") and prev.endswith(("ak", "a")):
+            return "strong"         # "Ikerrek arazoak ditu"
+        return "strong" if _person_sign(words[:i]) else "weak"
+    return None
+
+
+def _is_name_shaped(word):
+    return word.startswith("[") or bool(_SINGLE_CAPITALISED_RE.fullmatch(word))
+
+
+def _start_clue(word, end, after):
+    """The clue after a sentence-start word: "verb", "weak_verb",
+    "family", "possessive", "pair", "weak_pair" or None."""
+    if end[:1] in ("'", "’"):
+        return "possessive"
+    if not after:
+        return None
+    if end.lower() in ("en", "ren") and after[0].lower() in _FAMILY_WORDS:
+        return "family"             # "Zaloaren ama"
+    if after[0] in _JOINERS and len(after) >= 2:
+        if (after[1].lower() in _FAMILY_POSSESSIVES and len(after) >= 3
+                and after[2].lower() in _FAMILY_WORDS):
+            return "family"         # "Yerai y su madre", "Dalia and her brother"
+        if _is_name_shaped(after[1]):
+            strength = _verb_strength(after[2:], _PERSON_VERBS_PLURAL_STRONG, _PERSON_VERBS_PLURAL_WEAK,
+                                      _BASQUE_AUX_PLURAL, _BASQUE_AUX_SINGULAR)
+            if strength:
+                return "pair" if strength == "strong" else "weak_pair"   # "Kerman eta Ane etorri dira"
+        return None
+    strength = _verb_strength(after, _PERSON_VERBS_STRONG, _PERSON_VERBS_WEAK,
+                              _BASQUE_AUX_SINGULAR, _BASQUE_AUX_PLURAL, ergative=word.endswith("k"))
+    if strength:
+        return "verb" if strength == "strong" else "weak_verb"
+    return None
+
+
+def _written_as_name_again(word, text, lower_words):
+    """The same name (in any of its forms) is written with a capital at
+    least twice in the text and never in small letters."""
+    bases = {_fold(word)} | {_fold(b) for b, _ in _name_readings(word)}
+    if bases & lower_words:
+        return False
+    count = 0
+    for m in _SINGLE_CAPITALISED_RE.finditer(text):
+        w = m.group(0)
+        if _fold(w) in bases or any(_fold(b) in bases for b, _ in _name_readings(w)):
+            count += 1
+    return count >= 2
+
+
+def _find_sentence_start_names(text, known_names):
+    """Add to `known_names` the words at the start of a sentence or line
+    that are names by their clues (see the section comment above). Only
+    ADDS names; never makes visible anything another rule hides."""
+    lower_words = {_fold(w) for w in _WORD_TOKEN_RE.findall(text) if w[0].islower()}
+    supported = _supported_name_bases(text, known_names)
+    for match in _SINGLE_CAPITALISED_RE.finditer(text):
+        word = match.group(0)
+        if not _is_sentence_start(text, match.start()):
+            continue
+        base, end = _resolve_name_base(word, supported)
+        if _is_listed_name_form(word) or base in known_names:
+            known_names.add(base)    # hidden anyway; keeps one number per person
+            continue
+        if not end:
+            readings = _name_readings(word)
+            end = readings[0][1] if readings else ""
+        after = _words_after(text, match.end())
+        clue = _start_clue(word, end, after)
+        if clue is None or _protected_start_word(word, lower_words):
+            continue
+        if clue in ("pair", "weak_pair"):
+            second = after[1]
+            second_known = (second.startswith("[") or _is_listed_name_form(second)
+                            or _resolve_name_base(second, supported)[0] in known_names)
+            if not second_known and _protected_start_word(second, lower_words):
+                continue
+            # With a weak verb ("are", "have been", "dira" after "X-a"), the
+            # second word must already be known as a person.
+            if clue == "weak_pair" and not second_known \
+                    and not _written_as_name_again(word, text, lower_words):
+                continue
+            if not second.startswith("["):
+                known_names.add(_resolve_name_base(second, supported)[0])
+        elif clue == "weak_verb" and not _written_as_name_again(word, text, lower_words):
+            continue
+        known_names.add(base)
+
+
+_START_ORDINARY_FOLDED = {_fold(w) for w in _START_ORDINARY_WORDS}
+
+
 def _replace_single_names(text: str, known_names: set, people=None) -> str:
     """Redact single capitalised words written mid-sentence.
 
@@ -1178,9 +1744,10 @@ def _replace_single_names(text: str, known_names: set, people=None) -> str:
         if found.get(word) != "[PERSON]":
             found[word] = tag
 
+    # (December 2026) Also with an ending: "Mikel's", "Mikelek", "Anerekin".
     for match in _SINGLE_CAPITALISED_RE.finditer(text):
         word = match.group(0)
-        if word.lower() in _COMMON_FIRST_NAMES:
+        if word.lower() in _COMMON_FIRST_NAMES or _is_listed_name_form(word):
             found[word] = "[PERSON]"
 
     for name in known_names:
@@ -1188,6 +1755,16 @@ def _replace_single_names(text: str, known_names: set, people=None) -> str:
         # in the text stays a person even after "colegio de" etc.
         if not _is_safe_word(name) and not _is_known_place(name):
             found[name] = "[PERSON]"
+
+    # (December 2026) A form of a known person ("Mikel's" after "to",
+    # "Zaloarekin") is that person, never a place.
+    supported = _supported_name_bases(text, known_names)
+    person_bases = {_fold(n) for n in known_names} | {
+        _fold(w) for w, t in found.items() if t == "[PERSON]"}
+    for word in list(found):
+        base, _ = _resolve_name_base(word, supported)
+        if base != word and (_fold(base) in person_bases or _fold(base) in _FIRST_NAMES_FOLDED):
+            found[word] = "[PERSON]"
 
     # Known towns and cities: a place wherever they are, even at the start
     # of a sentence (see _KNOWN_PLACES).
@@ -1201,13 +1778,34 @@ def _replace_single_names(text: str, known_names: set, people=None) -> str:
 
     people = people if people is not None else PersonNumbers()
 
-    def sub(m):
-        tag = found[m.group(0)]
-        return people.tag(m.group(0)) if tag == "[PERSON]" else tag
+    # (December 2026) A person is matched by the name itself, followed by
+    # any ending ("'s", Basque case endings), which is kept after the
+    # placeholder: "Mikelek" -> "[PERSON 1]ek", all with Mikel's number.
+    persons, others = set(), {}
+    for word, tag in found.items():
+        if tag == "[PERSON]":
+            persons.add(_resolve_name_base(word, supported)[0])
+        else:
+            others[word] = tag
+    for base in persons:
+        others.pop(base, None)
 
     # Longest first so "Mari" never eats the start of "Maribel".
-    names = sorted(found, key=len, reverse=True)
-    pattern = re.compile(r"(?<![\w\[])(?:%s)(?![\w\]])" % "|".join(re.escape(n) for n in names))
+    def alternation(words):
+        return "|".join(re.escape(n) for n in sorted(words, key=len, reverse=True))
+
+    parts = []
+    if persons:
+        parts.append(r"(?P<person>%s)(?P<end>%s)?" % (alternation(persons), _NAME_ENDINGS_RE))
+    if others:
+        parts.append(r"(?P<other>%s)" % alternation(others))
+    pattern = re.compile(r"(?<![\w\[])(?:%s)(?![\w\]])" % "|".join(parts))
+
+    def sub(m):
+        if m.groupdict().get("person") is not None:
+            return people.tag(m.group("person")) + (m.group("end") or "")
+        return others[m.group("other")]
+
     return pattern.sub(sub, text)
 
 
@@ -2062,6 +2660,8 @@ def _anonymize_core(text: str, people: "PersonNumbers" = None) -> str:
     )
 
     safe = _replace_proper_names(safe, known_names, people)
+    # (December 2026) Names that only appear at the start of a sentence.
+    _find_sentence_start_names(safe, known_names)
     safe = _replace_single_names(safe, known_names, people)
     # Ages again, now that names are tags: "John Hughes, is 41" only
     # looks like an age once the name has become "[PERSON], is 41".
@@ -2135,7 +2735,8 @@ def _normalise_capitals(tokens):
             if prev_caps and next_caps:
                 shouted.add(i)
             continue
-        if prev_caps or next_caps or low in _COMMON_FIRST_NAMES or low in _TITLE_WORDS:
+        if (prev_caps or next_caps or low in _COMMON_FIRST_NAMES or low in _TITLE_WORDS
+                or _is_listed_name_form(low)):
             shouted.add(i)
 
     if not shouted:
@@ -2154,6 +2755,12 @@ def _normalise_capitals(tokens):
         elif low in _COMMON_FIRST_NAMES or low in _TITLE_WORDS:
             result[i] = low.capitalize()
             surnames_left = _MAX_SURNAMES
+        elif _is_listed_name_form(low):
+            # (December 2026) A first name with an ending ("MIKELEK",
+            # "ANEREKIN"): Basque puts the ending on the LAST word of a
+            # name, so no surname follows it.
+            result[i] = low.capitalize()
+            surnames_left = 0
         elif surnames_left and not _is_safe_word(low) and low not in _NOT_SURNAMES:
             result[i] = low.capitalize()
             surnames_left -= 1
@@ -2214,6 +2821,27 @@ def _restore_original_case(original, shadow, redacted):
             return None
         pieces.extend(redacted[j:close + 1])
         j = close + 1
+        # (December 2026) An ending kept after a person ("[PERSON 1]ek" for
+        # "MIKELEK"): put it back as it was written and line up after the
+        # name it belonged to.
+        if j < n_redacted and redacted[j].isalpha() and redacted[j].islower():
+            glued = redacted[j]
+            tail = []
+            k = j + 1
+            while k < n_redacted and len(tail) < _RESYNC_LENGTH and redacted[k] != "[":
+                tail.append(redacted[k])
+                k += 1
+            for ii in range(i, min(n_shadow, i + _RESYNC_WINDOW)):
+                word = shadow[ii]
+                if (len(word) > len(glued) and word.lower().endswith(glued)
+                        and shadow[ii + 1:ii + 1 + len(tail)] == tail):
+                    pieces.append(original[ii][-len(glued):])
+                    i = ii + 1
+                    j += 1
+                    break
+            else:
+                return None
+            continue
         # The few tokens after the tag, up to the next tag, show where the
         # copy picks up again. A replacement always covers at least one
         # token, so the search starts one token further on.
