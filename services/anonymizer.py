@@ -321,6 +321,44 @@ john mary james michael sarah emma olivia william thomas george emily jessica
 jennifer robert richard christopher matthew joseph elizabeth peter paul kevin
 brian susan linda karen nancy lisa michelle mohammed muhammad omar amina
 """.split())
+_FIRST_NAMES_ADDED_DEC_2026 = set("""
+iratxe nekane garbiñe oihane jone malen alazne izaro ibone eneritz gaizka ugaitz ekhi
+manuela josefa francisca antonia juana montserrat lucas mateo gabriel samuel
+nicolás nicolas joel aarón aaron darío dario
+brayan jhon jhonatan yeison yeferson stiven wilson edwin jairo wilmer freddy geovanny
+anderson alexis yamileth yuliana yesenia leidy dayana karina yohana gladys maribel
+jenny wendy katherine estefanía estefania daniela valentina camila ximena gabriela
+fernanda guadalupe marisol
+yassin yasin youssef hamza karim rachid ibrahim ismael ayoub mehdi zakaria mustafa
+khalid hicham nabil soufiane anass bilal adam ali malik nadia salma yasmina meriem
+samira hajar imane houda kawtar ikram zineb hanan farah nour
+mamadou moussa ousmane ibrahima abdoulaye amadou cheikh modou lamine seydou boubacar
+souleymane aminata fatou mariama awa adama kadiatou aissatou binta chinedu emeka
+oluwaseun godwin chioma ngozi christelle armel
+ionut andrei mihai florin cristian gheorghe vasile costel alin bogdan alexandru
+ionela mihaela andreea florentina ioana oana larisa oleksandr olena iryna oksana
+svetlana olga tatiana dmitri sergei vladimir georgi
+imran asif usman waqas kamran tariq zubair shahid faisal arshad hassan hussain rahim
+rajesh harpreet gurpreet manpreet ayesha saima amna zainab priya sunita
+wei jing ying ming xiaoming yan mei hong xin
+""".split())
+_COMMON_FIRST_NAMES |= _FIRST_NAMES_ADDED_DEC_2026
+# (December 2026) _FIRST_NAMES_ADDED_DEC_2026 was added so that protection is even
+# across the groups EDE works with: Basque / Spanish names that were
+# missing, then Latin American, Maghrebi / Arabic, West / Central African,
+# Eastern European, South Asian and Chinese names ("Yassin has behavioural
+# problems ..." left "Yassin" visible). Names that are also everyday words
+# or places in English, Spanish or Basque are deliberately NOT on the list,
+# because they would hide ordinary text: said, joy, faith, hope, grace,
+# rose, will, mark, may, june, april, bill, frank, jean, blessing, precious,
+# patience, favour, lady, fang, ling, luz, paz, sol, mar, alma, cruz,
+# pastor, ángel, camino, blanca, clara, aurora, esperanza, milagros,
+# rosario, remedios, socorro, consuelo, amparo, nieves, ángeles,
+# inmaculada, encarnación, pura, candela, estrella, reyes, jazmín, domingo,
+# leo, marco, sana, rabia, hui ("huí"), amets, ekain, intza, itsaso,
+# santiago, salvador, león, victoria, li, jun.
+# tests/test_anonymizer_generic_organisations.py checks that no added name
+# is a safe word, a function word or a known place.
 
 _LOCATION_PREPOSITIONS = {"en", "desde", "hacia", "in", "at", "from", "near", "to"}
 
@@ -390,6 +428,48 @@ _ADDRESS_BODY_ES_EU = r"(?:(?!\s+%s\b)[^\n,.;!?:])+" % _ADDRESS_STOP_ES_EU
 _STREET_START = (r"(?:(?i:calle|avenida|avda|plaza|paseo|pasaje|camino|carretera|travesía|ronda|kalea|kale"
                  r"|etorbidea|pasealekua)\b\.?|(?i:c/|av\.|pza\.))")
 
+# (December 2026) Any common first name, in any capitals ("Yassin", "ANE").
+_FIRST_NAME_ALTERNATION = "(?i:%s)" % "|".join(
+    re.escape(n) for n in sorted(_COMMON_FIRST_NAMES, key=len, reverse=True))
+
+# (December 2026) English institution names where the type is a suffix
+# ("City Eye Hospital", "Txurdinaga Primary School", "St. Mary's School").
+# In a live English test "Yassin has behavioural problems at school and poor
+# academic results" became "[ORGANISATION] and poor academic results": the
+# old rule ignored capitals, so ANY words before "school" (or "hospital",
+# "company", ...) counted as a name. Now:
+# * only Capitalised words are the name; ordinary words ("at school",
+#   "the local hospital", "a cleaning company") stay visible;
+# * the name never starts with a small word such as "The", "At" or "After"
+#   ("The school called", "After School Club" -> left alone);
+# * "St" / "St." / "Saint" may come first, and a few ordinary describing
+#   words may come between the name and the type ("Basurto hospital",
+#   "Txurdinaga primary school"), so those stay hidden as before;
+# * a possessive ("St. Mary's School") counts only with a Capitalised type,
+#   so "Yassin's school" is a person and an ordinary school.
+# college / centre / center / institute / academy / association were added
+# the same way: such names were already hidden, now with the right label.
+_ORG_TYPES_EN = ("school", "hospital", "clinic", "organisation", "organization", "company",
+                 "university", "foundation", "college", "centre", "center", "institute",
+                 "academy", "association")
+_ORG_DESCRIPTORS_EN = ("primary", "secondary", "high", "nursery", "infant", "infants", "junior",
+                       "middle", "elementary", "grammar", "community", "youth", "general",
+                       "university", "mental health", "health", "medical", "day", "sports",
+                       "arts", "technical", "vocational", "public", "private", "state",
+                       "language", "music", "training", "education", "care", "family")
+_ORG_NOT_NAME_START_EN = ("the", "a", "an", "at", "to", "in", "on", "of", "for", "from", "after",
+                          "before", "this", "that", "these", "those", "our", "their", "his",
+                          "her", "my", "your", "its", "and", "or", "but", "with", "by", "into",
+                          "near", "until", "since", "during", "every", "each", "some", "any",
+                          "no")
+_ORG_NAME_WORD_EN = r"(?!(?i:%s)\b)%s" % ("|".join(_ORG_NOT_NAME_START_EN), _NAME_TOKEN)
+_ORG_NAME_EN = r"(?:(?:St|Saint)\.?\s+)?%s(?:\s+%s){0,4}" % (_ORG_NAME_WORD_EN, _ORG_NAME_WORD_EN)
+_ORG_SUFFIX_EN_RE = re.compile(r"\b(%s)(?:\s+(?i:%s))*\s+(?i:%s)\b" % (
+    _ORG_NAME_EN, "|".join(d.replace(" ", r"\s+") for d in _ORG_DESCRIPTORS_EN),
+    "|".join(_ORG_TYPES_EN)))
+_ORG_POSSESSIVE_EN_RE = re.compile(r"\b(%s['’]s(?:\s+%s){0,3})\s+(?:%s)\b" % (
+    _ORG_NAME_EN, _ORG_NAME_WORD_EN, "|".join(t.capitalize() for t in _ORG_TYPES_EN)))
+
 _CONTEXTUAL_IDENTIFIER_PATTERNS = [
     # Person labels / introductions.
     (re.compile(r"\b(?:client|patient|child|mother|father|guardian|caregiver|named|name(?:d)?\s+as)\s*[:\-]?\s+(%s(?:\s+%s){0,3})\b" % (_NAME_TOKEN, _NAME_TOKEN)), "[PERSON]"),
@@ -397,12 +477,19 @@ _CONTEXTUAL_IDENTIFIER_PATTERNS = [
     # "la madre, Lucía,", "se llama Pedro", "ama Miren", "izena: Mikel".
     (re.compile(r"\b%s\s*[,:\-]?\s+(%s(?:\s+%s){0,3})\b" % (_PERSON_CUES_ES_EU, _NAME_TOKEN, _NAME_TOKEN)), "[PERSON]"),
     # Institution names where the type comes first ("Hospital City Eye").
-    (re.compile(r"\b(?:school|hospital|clinic|organisation|organization|company|employer|university)\s*[:\-]?\s+(%s(?:\s+%s){0,4})\b" % (_NAME_TOKEN, _NAME_TOKEN)), "[ORGANISATION]"),
+    # (December 2026) Not when the word after it is a known first name
+    # ("after school Yassin plays football"): that is a person, left to the
+    # person rules below.
+    (re.compile(r"\b(?:school|hospital|clinic|organisation|organization|company|employer|university)\s*[:\-]?\s+(?!%s\b)(%s(?:\s+%s){0,4})\b" % (_FIRST_NAME_ALTERNATION, _NAME_TOKEN, _NAME_TOKEN)), "[ORGANISATION]"),
     # Spanish / Basque institutions where the type comes first
     # ("colegio San José", "ikastola Txantxiku", "empresa Talleres Ibarra").
     (re.compile(r"\b(?i:colegio|escuela|instituto|ikastola|ikastetxe|eskola|institutua|hospital|clínica|clinica|ambulatorio|centro\s+de\s+salud|empresa|asociación|asociacion|universidad|residencia|guardería|guarderia|haurreskola)\s*[:\-]?\s+(%s(?:\s+%s){0,4})\b" % (_NAME_TOKEN, _NAME_TOKEN)), "[ORGANISATION]"),
     # Institution names where the type is a suffix ("City Eye Hospital").
-    (re.compile(r"\b(%s(?:\s+%s){0,4})\s+(?:school|hospital|clinic|organisation|organization|company|university|foundation)\b" % (_NAME_TOKEN, _NAME_TOKEN), re.IGNORECASE), "[ORGANISATION]"),
+    # (December 2026) Only CAPITALISED words count as the name; see
+    # _ORG_SUFFIX_EN_RE. Before, "Yassin has behavioural problems at school"
+    # became "[ORGANISATION]".
+    (_ORG_POSSESSIVE_EN_RE, "[ORGANISATION]"),
+    (_ORG_SUFFIX_EN_RE, "[ORGANISATION]"),
     # Places after common location cues.
     (re.compile(r"\b(?:from|near|in|at|lives?\s+in|resides?\s+in|based\s+in)\s+(%s(?:\s+%s){0,3})(?=\s*[,.;:!?)]|\s+(?:and|but|who|where|which|was|is|has|had)\b|$)" % (_NAME_TOKEN, _NAME_TOKEN)), "[LOCATION]"),
     # Spanish places after residence / origin cues ("vive en Barakaldo",

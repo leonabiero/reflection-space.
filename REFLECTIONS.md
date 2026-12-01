@@ -1,5 +1,41 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## 1 December 2026 update — English "school" anonymiser fix; English heading
+
+**Anonymiser (English).** In a live English test, "Yassin has behavioural
+problems at school and poor academic results" became "[ORGANISATION] and
+poor academic results". The English rule for names that end in a type word
+(school, hospital, clinic, company, university, foundation, organisation)
+ignored capital letters, so any ordinary words before the type word were
+taken for a name.
+- Only Capitalised words now count as the name. "at school", "to school",
+  "the children's school", "primary school", "after school", "the local
+  hospital", "a cleaning company" stay visible.
+- Named places stay hidden: "St. Mary's School", "Txurdinaga Primary
+  School", "Deusto High School", "Basurto hospital", "City Eye Hospital".
+- college, centre / center, institute, academy and association work the
+  same way. Named ones were already hidden; now they are labelled
+  [ORGANISATION] instead of [PERSON].
+- A known first name right after "school" ("after school Yassin plays") is
+  a person, not an organisation.
+- About 170 common first names were added (Basque / Spanish, Latin
+  American, Maghrebi / Arabic, West / Central African, Eastern European,
+  South Asian, Chinese), so a name at the start of a sentence is hidden
+  evenly across groups. Names that are also everyday words ("said", "luz",
+  "paz", "amets"...) were left out on purpose; the full list is in
+  `services/anonymizer.py`.
+- Spanish and Basque had no equivalent problem ("en el colegio",
+  "ikastolan" were already left visible). Nothing changed there.
+- Still open (next task): a name that is NOT on the list, written only at
+  the start of a sentence, is still visible, as is a possessive at the
+  start of a sentence ("Mikel's mother ...").
+
+**English heading.** The report's questions heading now says "Questions to
+reflect on" (as on the cards), on screen and in the download. Spanish and
+Basque unchanged (they already matched).
+
+Tests: `test_anonymizer_generic_organisations.py`.
+
 ## Update after the live test of 29 November 2026
 
 Two problems remained after the testers' feedback of 26 November. Nothing
