@@ -277,6 +277,9 @@ class ReflectionSession:
         # kept (services/text_fingerprint.py). The reflection itself is
         # complete as usual; only the saving was skipped.
         self.duplicate_not_saved = False
+        # December 2026: the cards opened in this reflection (see
+        # mark_viewed). A new reflection starts with none.
+        self.viewed_triggers = set()
 
     def has_error(self):
         return self.error is not None
@@ -482,7 +485,34 @@ class ReflectionSession:
         return {o.trigger: ev for o, ev in zip(ordered, lenses)}, report
 
     def explored_count(self):
+        """Cards whose companion chat was opened ("explored"). Kept as it
+        was; since December 2026 the screen counts VIEWED cards instead."""
         return sum(1 for o in self.opportunities if o.explored)
+
+    # -----------------------------------------------------------------
+    # Viewed cards (December 2026, one lens at a time). Separate from
+    # "explored" (= the companion chat was opened), which is kept as it
+    # was. Belongs to this reflection only, so a new reflection starts
+    # with none viewed; kept here rather than on the card so a retried
+    # card keeps its mark. Memory only -- never saved.
+    # -----------------------------------------------------------------
+    def _viewed(self):
+        viewed = getattr(self, "viewed_triggers", None)
+        if viewed is None:
+            # A reflection opened before this version.
+            viewed = set()
+            self.viewed_triggers = viewed
+        return viewed
+
+    def mark_viewed(self, trigger):
+        self._viewed().add(trigger)
+
+    def is_viewed(self, trigger):
+        return trigger in self._viewed()
+
+    def viewed_count(self):
+        triggers = {o.trigger for o in self.opportunities}
+        return len(self._viewed() & triggers)
 
     def save(self):
         st.session_state[self._SESSION_KEY] = self

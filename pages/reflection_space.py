@@ -1,6 +1,7 @@
 import time
 
 import streamlit as st
+import streamlit.components.v1 as components
 
 # 27 November 2026 (Batch 1 measurement): when this run of the page
 # started, for the Reflect step timings (services/reflection_timing.py).
@@ -32,7 +33,7 @@ from config import (
 from rdi.orchestrator import run_reflection
 from services.anonymizer import anonymize, PersonNumbers
 from services.error_log import error_boundary, render_application_error_screen, log_error
-from rdi.conversation_builder import build_conversation
+from rdi.conversation_builder import build_conversation, neighbours
 from rdi.reflection_context import ReflectionContext
 from rdi.reflection_session import ReflectionSession
 from rdi.reflection_job import ReflectionJob, progress_line
@@ -240,6 +241,68 @@ with error_boundary(
                 del st.session_state[key]
 
 
+    # ---------------------------------------------------------------------
+    # One lens at a time (December 2026, testers' feedback)
+    # ---------------------------------------------------------------------
+    # The results show EITHER the grid of eight cards (with the report,
+    # its download and Finish underneath) OR one card on its own, with
+    # "Back to all lenses" and "Previous / Next lens". Which one is shown
+    # is only a choice of what to draw: the results, the report (still
+    # prepared in the background job) and the chat messages live in the
+    # reflection's memory, so switching never runs the AI again.
+    #
+    # The open card's key starts with "workspace_open_" so it is cleared
+    # with the rest of the per-reflection state (a new reflection opens on
+    # the grid).
+    FOCUS_KEY = "workspace_open_card"
+    # Set after Back / opening a card / Previous / Next: on that page run
+    # the window is scrolled to the top of the cards (Streamlit otherwise
+    # keeps the old scroll position, e.g. the bottom of a long card).
+    SCROLL_KEY = "_rs_scroll_to_lenses"
+    LENSES_ANCHOR = "rs-lenses"
+
+    def _request_scroll():
+        st.session_state[SCROLL_KEY] = st.session_state.get("_rs_scroll_nonce", 0) + 1
+        st.session_state["_rs_scroll_nonce"] = st.session_state[SCROLL_KEY]
+
+    def _open_lens(trigger):
+        """Show one card on its own and record it as viewed in this
+        reflection (from the grid, or via Previous / Next)."""
+        st.session_state[FOCUS_KEY] = trigger
+        session = ReflectionSession.get_active()
+        if session is not None:
+            session.mark_viewed(trigger)
+            session.save()
+        _request_scroll()
+
+    def _back_to_lenses():
+        st.session_state[FOCUS_KEY] = None
+        _request_scroll()
+
+    def _keep_chat_draft(input_key, draft_key):
+        """Copy what is typed in a card's chat box to a draft that survives
+        the box being off screen (see the chat box below)."""
+        st.session_state[draft_key] = st.session_state.get(input_key, "")
+
+    def _scroll_to_lenses_if_asked():
+        """After a switch, scroll the window to the top of the cards. Uses
+        Streamlit's own built-in HTML piece (as services/language.py
+        does); no outside service. If the browser does not allow it,
+        nothing happens and nothing breaks."""
+        nonce = st.session_state.pop(SCROLL_KEY, None)
+        if nonce is None:
+            return
+        # The number makes each request a new piece, so it always runs.
+        components.html(
+            "<script>/* rs-scroll " + str(int(nonce)) + " */"
+            "(function(){var tries=0;function go(){try{"
+            "var el=window.parent.document.getElementById('" + LENSES_ANCHOR + "');"
+            "if(el){el.scrollIntoView({block:'start'});}"
+            "else if(tries++<20){setTimeout(go,50);}"
+            "}catch(e){}}setTimeout(go,60);})();</script>",
+            height=0,
+        )
+
     def _clear_all():
         """Leaving the reflection flow entirely, whatever stage it was at.
 
@@ -265,7 +328,7 @@ with error_boundary(
 
         _reset_ephemeral_widget_state([
             "ctx_sim_", "workspace_open_", "convo_input_", "convo_error_",
-            "rs_info_show_",
+            "convo_draft_", "rs_info_show_",
         ])
 
 
@@ -363,9 +426,10 @@ with error_boundary(
         UX Priority 2 & 4 -- Reflection Dashboard + Navigator.
 
         The content of one opportunity (observation, passages, questions,
-        notes, Explore toggle, conversation). Since November 2026 it is
-        shown below the grid of eight cards when that card is chosen (see
-        the call site below); earlier it was the body of a tab.
+        notes, Explore toggle, conversation). Since December 2026 it is
+        shown on its own, in place of the grid of eight cards, when that
+        card is chosen (see the focused view below); from November 2026 it
+        was shown below the grid, and earlier it was the body of a tab.
 
         Simpler screen (November 2026, after the first session with the
         EDE team): only the questions are open. What the AI noticed is in
@@ -433,14 +497,24 @@ with error_boundary(
             # widget's session_state key after that widget has already
             # been created in the same script run, so the clear has to
             # happen up front, on the run that follows the st.rerun().
+            # December 2026 (one lens at a time): Streamlit forgets a box's
+            # contents when it is not on screen (grid view, another card).
+            # What is typed is therefore also kept in a draft that is not
+            # tied to the box, and put back when the card is shown again.
+            draft_key = f"convo_draft_{opportunity.trigger}"
             if st.session_state.pop(clear_flag_key, False):
                 st.session_state[input_key] = ""
+                st.session_state.pop(draft_key, None)
+            elif input_key not in st.session_state and st.session_state.get(draft_key):
+                st.session_state[input_key] = st.session_state[draft_key]
 
             message_text = st.text_area(
                 T["workspace_conversation_input_label"],
                 placeholder=T["workspace_conversation_placeholder"],
                 key=input_key,
                 height=80,
+                on_change=_keep_chat_draft,
+                args=(input_key, draft_key),
             )
 
             # Reliability-hardening pass (September pilot): same
@@ -789,7 +863,7 @@ with error_boundary(
         # leftover input or error state.
         _reset_ephemeral_widget_state([
             "workspace_open_", "convo_input_", "convo_error_",
-            "rs_info_show_",
+            "convo_draft_", "rs_info_show_",
         ])
         return session
 
@@ -948,32 +1022,70 @@ with error_boundary(
 
         # -----------------------------------------------------------------
         # Reflection opportunities -- all eight as cards in one view
-        # (November 2026, replaces the tabs). Each card is a button; the
-        # chosen one opens below the grid. A dot in the top-right corner
-        # shows what that companion produced:
+        # (November 2026, replaces the tabs). Each card is a button. A dot
+        # in the top-right corner shows what that companion produced:
         #   green = something to reflect on, grey = nothing notable,
         #   amber = temporarily unavailable (Retry inside).
         # The order is fixed (rdi/conversation_builder.py) so practitioners
         # learn where each one is. Nothing is open at first.
+        #
+        # December 2026 (one lens at a time): choosing a card REPLACES the
+        # grid with that card alone (see FOCUS_KEY above); the report, its
+        # download and Finish are shown only with the grid.
         # -----------------------------------------------------------------
+        # Invisible mark at the top of the cards: where the window scrolls
+        # to after a switch (see _scroll_to_lenses_if_asked).
+        st.markdown(f'<div id="{LENSES_ANCHOR}"></div>', unsafe_allow_html=True)
+        _scroll_to_lenses_if_asked()
         st.subheader(T["workspace_opportunities_header"])
         ordered_opportunities = build_conversation(session.opportunities)
 
-        if ordered_opportunities:
+        selected = st.session_state.get(FOCUS_KEY)
+        if selected not in {o.trigger for o in ordered_opportunities}:
+            selected = None
+
+        def _render_lens_nav(position, previous, following):
+            """← Back to all lenses (the main button), ← Previous lens,
+            Next lens →. Previous / Next are greyed out at the ends (no
+            wrap-around)."""
+            back_col, previous_col, next_col = st.columns([2, 1, 1])
+            with back_col:
+                st.button(T["rs_lens_back"], key=f"rs_lens_back_{position}", type="primary",
+                          on_click=_back_to_lenses, use_container_width=True)
+            with previous_col:
+                st.button(T["rs_lens_previous"], key=f"rs_lens_previous_{position}",
+                          disabled=previous is None, on_click=_open_lens, args=(previous,),
+                          use_container_width=True)
+            with next_col:
+                st.button(T["rs_lens_next"], key=f"rs_lens_next_{position}",
+                          disabled=following is None, on_click=_open_lens, args=(following,),
+                          use_container_width=True)
+
+        lens_open = bool(ordered_opportunities) and selected is not None
+        if lens_open:
+            # ---- Focused view: only this card, exactly as before. ----
+            previous, following = neighbours([o.trigger for o in ordered_opportunities], selected)
+            _render_lens_nav("top", previous, following)
+            opportunity = next(o for o in ordered_opportunities if o.trigger == selected)
+            label = T["section_labels"].get(selected, selected.replace("_", " ").title())
+            with st.container(border=True):
+                st.markdown(f"#### {TRIGGER_ICONS.get(selected, '•')} {label}")
+                _render_opportunity_tab_body(session, opportunity)
+            _render_lens_nav("bottom", previous, following)
+            # Nothing else while a card is open: no report, download or
+            # Finish (see `lens_open` below). The report keeps being
+            # prepared in the background job and is picked up by
+            # _sync_session on every page run.
+
+        elif ordered_opportunities:
             total_opportunities = len(ordered_opportunities)
+            # The counter and the "✓ Viewed" marks read the same record.
             st.caption(
                 f"{T['rs_cards_hint']} "
                 + T["workspace_progress_label"].format(
-                    explored=session.explored_count(), total=total_opportunities
+                    viewed=session.viewed_count(), total=total_opportunities
                 )
             )
-
-            # Starts with "workspace_open_" so it is cleared together with
-            # the other per-reflection widget state.
-            selected_key = "workspace_open_card"
-            selected = st.session_state.get(selected_key)
-            if selected not in {o.trigger for o in ordered_opportunities}:
-                selected = None
 
             css_rules = [
                 # Same height for every card; two per row on a phone
@@ -1007,20 +1119,21 @@ with error_boundary(
                     label = T["section_labels"].get(trigger, trigger.replace("_", " ").title())
                     icon = TRIGGER_ICONS.get(trigger, "•")
                     text = f"{icon} {label}"
-                    if opportunity.explored:
-                        text += f"  \n{T['rs_card_explored']}"
+                    # December 2026: "✓ Viewed" once the card has been
+                    # opened in this reflection. Never locks the card.
+                    if session.is_viewed(trigger):
+                        text += f"  \n{T['rs_card_viewed']}"
                     with column:
-                        if st.button(
+                        st.button(
                             text,
                             key=f"rs_card_{trigger}",
-                            type="primary" if trigger == selected else "secondary",
                             # The colour of the dot is also given in words,
                             # so it does not rely on colour alone.
                             help=T["rs_card_status"][status],
                             use_container_width=True,
-                        ):
-                            st.session_state[selected_key] = None if trigger == selected else trigger
-                            st.rerun()
+                            on_click=_open_lens,
+                            args=(trigger,),
+                        )
 
             st.caption(
                 " · ".join(
@@ -1033,19 +1146,15 @@ with error_boundary(
                 )
             )
 
-            if selected is None:
-                st.info(T["rs_cards_choose"])
-            else:
-                opportunity = next(o for o in ordered_opportunities if o.trigger == selected)
-                label = T["section_labels"].get(selected, selected.replace("_", " ").title())
-                with st.container(border=True):
-                    st.markdown(f"#### {TRIGGER_ICONS.get(selected, '•')} {label}")
-                    _render_opportunity_tab_body(session, opportunity)
+            # (December 2026: the box under the grid that showed the chosen
+            # card, and its "Choose a card…" message, were removed: a card
+            # now opens on its own, in place of the grid.)
 
         # November 2026 (EDE): after the eight cards, the analysis report
         # (folded since 1 December 2026), with the optional download
-        # underneath it.
-        st.divider()
+        # underneath it. (December 2026: only with the grid.)
+        if not lens_open:
+            st.divider()
 
         def _render_live_area(polling=False):
             """The report, its download and Finish.
@@ -1102,7 +1211,14 @@ with error_boundary(
         def _render_live_area_polling():
             _render_live_area(polling=True)
 
-        if session.needs_live_refresh():
+        if lens_open:
+            # December 2026: a card is open on its own -- no report,
+            # download or Finish, and so no automatic checks either. The
+            # report is still being prepared by the background job; it is
+            # picked up on the next page run (_sync_session) and shown on
+            # Back.
+            pass
+        elif session.needs_live_refresh():
             # Something is still pending: the page already says so, so the
             # blinking "running" sign is hidden meanwhile.
             _hide_running_sign()

@@ -277,6 +277,26 @@ From EDE's testers (Alexander, Markel, Anne), approved by the project lead:
 - **Cost:** about $0.005 more per reflection (see
   `SERVICE_USAGE_MONITORING.md`). Details in `REFLECTIONS.md`.
 
+## One lens at a time (December 2026)
+
+At the testers' request the results page shows one thing at a time:
+
+- **Grid view (default):** the 8 lens cards in the usual order, with
+  their dots, "✓ Viewed" on cards already opened and the counter
+  "Viewed: X of 8" (both read the same record, which belongs to the
+  current reflection), then the folded analysis report, **Download
+  report** and **Finish reflection**.
+- **Focused view:** clicking a card replaces the grid with that card
+  alone, exactly as before, with **← Back to all lenses** (highlighted)
+  and **← Previous lens / Next lens →** at the top and bottom (greyed out
+  on the first and last card). Report, download and Finish are hidden
+  until Back. Each switch scrolls to the top of the cards.
+- Nothing is lost when switching: no AI call is repeated, the report
+  keeps being prepared in the background, and unsent text in a card's
+  chat box is kept. "Explored" (the companion chat was opened) is still
+  recorded separately for My Reflection. The browser's own Back arrow is
+  unchanged. See `REFLECTIONS.md`.
+
 ## Demonstrations (17 November 2026)
 
 Demonstrations use a **separate demo app with its own empty database**,
@@ -394,6 +414,13 @@ Tests are organised by what they guard:
   the Help page); "View anonymised text" and "Lo que se ha detectado" still
   work; the analysis report is one folded section, closed by default, with
   all three parts inside and the download outside
+- `test_lens_focus_view.py` — December 2026, one lens at a time: the grid
+  by default with report and download; one card on its own with Back,
+  Previous and Next (greyed at the ends); "✓ Viewed" marks and the counter
+  agreeing and starting empty for a new reflection; grey and orange cards
+  (Retry) in the focused view; no repeated AI calls; the report still
+  prepared while a card is open; unsent chat text kept; "explored" still
+  recorded separately; the texts in three languages
 - `test_anonymizer_sentence_start_names.py` — December 2026: names at the
   start of a sentence or line (including names not on the first-names
   list), possessives ("Mikel's"), Basque case endings with one number per

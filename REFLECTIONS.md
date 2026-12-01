@@ -570,6 +570,42 @@ temporarily unavailable (Retry inside). The same meaning is given in words
 (tooltip and a key under the cards), so it never relies on colour alone.
 Status comes from `ReflectionSession.status_of()`.
 
+*December 2026 — one lens at a time (testers' feedback):* choosing a card
+no longer opens it below the grid. The card **replaces** the grid: its
+heading, then its full content exactly as before (analysis, typed quotes,
+questions, Explore with the companion, Retry for an unavailable lens).
+**← Back to all lenses** (highlighted) and **← Previous lens / Next lens →**
+sit at the top and the bottom; Previous / Next follow the grid order and
+are greyed out on the first and last card (no wrap-around). While a card
+is open, the grid, the colour key, the analysis report, **Download report**
+and **Finish reflection** are hidden; Back shows them again. After every
+switch the window scrolls to the top of the cards (a small piece of
+Streamlit's own built-in HTML; if a browser blocks it, nothing breaks).
+The browser's own Back arrow is not changed.
+
+- **"✓ Viewed".** A card opened in this reflection (from the grid or via
+  Previous / Next) shows "✓ Viewed" on its tile, and the counter reads
+  "Viewed: X of 8"; both read the same record
+  (`ReflectionSession.mark_viewed / is_viewed / viewed_count`), kept in
+  memory only, never saved. A new reflection starts with none viewed. A
+  viewed card can always be opened again.
+- **"Explored" is kept separately.** "Explored" still means "the companion
+  chat was opened" (`ReflectiveOpportunity.explored`): it decides that the
+  chat is open when the card is shown again, and Finish still records the
+  lenses where a chat message was sent (`services/exploration_log.py`,
+  shown in My Reflection) exactly as before. It is just no longer shown
+  on the tiles or in the counter.
+- **Nothing is lost.** Switching only changes what is drawn: the results,
+  the chat messages and the report live in the reflection's memory, and
+  the AI is never called again. The report keeps being prepared by the
+  background job while a card is open and is picked up on the next page
+  update. Text typed in a card's chat box but not yet sent is kept in a
+  draft and put back when the card is shown again (before, it was lost
+  when switching cards).
+- The box under the grid and its "Choose a card to see its reflection"
+  message were removed (texts `rs_cards_choose`, `rs_card_explored`).
+  Tests: `tests/test_lens_focus_view.py`.
+
 ### Practitioners can delete their own reflections (November 2026)
 
 On **My Reflection → Your saved reflections**, each reflection has a

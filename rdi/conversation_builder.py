@@ -56,3 +56,17 @@ def build_conversation(opportunities):
         return order_index.get(opportunity.trigger, len(CONVERSATION_ORDER))
 
     return sorted(opportunities, key=sort_key)
+
+
+def neighbours(triggers, trigger):
+    """(previous, next) lens of `trigger` in the list `triggers` (the grid
+    order, as returned by build_conversation). None at either end: there
+    is no wrap-around (December 2026, one lens at a time). (None, None)
+    if `trigger` is not in the list."""
+    triggers = list(triggers)
+    if trigger not in triggers:
+        return None, None
+    i = triggers.index(trigger)
+    previous = triggers[i - 1] if i > 0 else None
+    following = triggers[i + 1] if i + 1 < len(triggers) else None
+    return previous, following

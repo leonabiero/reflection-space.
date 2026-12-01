@@ -419,7 +419,11 @@ class OpportunityCardsTests(unittest.TestCase):
         self.assertNotIn("st.tabs(", page)
         self.assertIn('key=f"rs_card_{trigger}"', page)
         self.assertIn('help=T["rs_card_status"][status]', page)   # not colour alone
-        self.assertIn('st.info(T["rs_cards_choose"])', page)      # nothing open at first
+        # December 2026 (one lens at a time): nothing open at first; a
+        # chosen card replaces the grid, so the "Choose a card…" box under
+        # the grid is gone (tests/test_lens_focus_view.py).
+        self.assertNotIn("rs_cards_choose", page)
+        self.assertIn("on_click=_open_lens", page)
 
     def test_fixed_order_matches_the_drawing(self):
         from rdi.conversation_builder import CONVERSATION_ORDER
@@ -433,7 +437,9 @@ class OpportunityCardsTests(unittest.TestCase):
         from services.locales.eu import LANG_EU
         from services.locales.en import LANG_EN
         for lang in (LANG_ES, LANG_EU, LANG_EN):
-            for key in ("rs_cards_hint", "rs_cards_choose", "rs_card_explored"):
+            # December 2026: "rs_cards_choose" and "rs_card_explored" were
+            # replaced by the "✓ Viewed" mark (tests/test_lens_focus_view.py).
+            for key in ("rs_cards_hint", "rs_card_viewed"):
                 self.assertTrue(lang[key], key)
             self.assertEqual(set(lang["rs_card_status"]), {"finding", "none", "unavailable"})
             self.assertTrue(lang["help"]["cards_note"])
