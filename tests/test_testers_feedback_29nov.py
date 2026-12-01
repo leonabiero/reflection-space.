@@ -116,7 +116,7 @@ class FallbackAndDisplayTests(unittest.TestCase):
     def test_screen_and_download_use_the_same_chosen_list(self):
         body = PAGE[PAGE.index("def _lens_questions"):PAGE.index("def _render_analysis_report")]
         self.assertIn('questions_to_show(getattr(session, "analysis_report", None), lists)', body)
-        report = PAGE[PAGE.index("def _render_analysis_report"):PAGE.index("def _render_highlighted_text")]
+        report = PAGE[PAGE.index("def _render_analysis_report"):PAGE.index("# Which stage are we in?")]
         self.assertIn("lens_questions = _lens_questions(session)", report)
         self.assertIn("_render_questions(lens_questions)", report)
         self.assertIn("report, lens_questions,", report)        # the download

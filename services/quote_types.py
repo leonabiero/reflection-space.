@@ -8,8 +8,9 @@ implicarse" was "Estereotipo" (blue) in the analysis report but "Prejuicio"
 different place.
 
 This module is THE ONE PLACE that decides which type a passage shows. The
-cards, the analysis report, the highlighted text and the download all use
-its result, so a passage always has the same type and colour.
+cards, the analysis report and the download all use its result, so a
+passage always has the same type and colour. (The highlighted text also
+used it until it was removed from the results screen on 1 December 2026.)
 
 The rule (product owner, 26 November 2026):
   1. Two quotes are the same passage when they overlap in the anonymised
@@ -24,8 +25,7 @@ The rule (product owner, 26 November 2026):
 FIVE types, including the new "incoherence" (a contradiction within the
 text, shown in green). So if the report calls a passage "Incoherencia"
 while a lens called it "Sesgo", the passage is "Incoherencia" everywhere
--- on the cards, in the report, in the highlighted text and in the
-download. A type outside the five is never used to decide.
+-- on the cards, in the report and in the download. A type outside the five is never used to decide.
 
 Only the type (and so the label and colour) changes; the quotes and
 everything the AI wrote are left as they are. A quote that cannot be found

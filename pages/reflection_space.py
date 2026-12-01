@@ -10,8 +10,7 @@ from services.reflection_log import log_reflection
 from services.findings_store import save_reflection_run, get_feedback_for_findings
 from datetime import date
 from services.findings_ui import render_evidence, render_notes_form, md_escape
-from services.highlight import highlight_html, legend_html, plain_text_html, quote_html, type_badge_html
-from services.analysis_report import all_quotes as all_typed_quotes
+from services.highlight import plain_text_html, quote_html, type_badge_html
 from services.analysis_report import area_text, questions_to_show, report_items
 from services.reflection_report_html import build_reflection_report_html
 from services.ai_text import as_text, as_text_items, as_text_list
@@ -545,25 +544,18 @@ with error_boundary(
 
 
     # ---------------------------------------------------------------------
-    # Analysis report, download and highlighted text (November 2026, EDE)
+    # Analysis report and download (November 2026, EDE)
     # ---------------------------------------------------------------------
     def _agreed(session):
         """({trigger: evidence}, report) with one type per passage, so the
-        cards, the report, the highlighted text and the download always
-        agree (26 November 2026; the rule is in services/quote_types.py).
-        Works for a reflection opened before this version too."""
+        cards, the report and the download always agree (26 November
+        2026; the rule is in services/quote_types.py). Works for a
+        reflection opened before this version too."""
         try:
             return session.agreed_evidence()
         except Exception:
             return ({o.trigger: getattr(o, "evidence", None) or [] for o in session.opportunities},
                     getattr(session, "analysis_report", None))
-
-    def _typed_quotes(session):
-        """Every typed quote of this reflection (cards and report), with
-        the agreed types."""
-        by_trigger, report = _agreed(session)
-        lens = [{"evidence": evidence} for evidence in by_trigger.values()]
-        return all_typed_quotes(lens, report)
 
     def _report_problem(detail):
         """Log, quietly and once per reflection, that part of the analysis
@@ -622,11 +614,17 @@ with error_boundary(
         """The analysis report on screen (shown first), then -- separate and
         optional, underneath it -- the "Download report" button. Shown,
         never saved. A reflection opened before this version simply has
-        no report."""
-        st.subheader(T["ar_header"])
+        no report.
+
+        1 December 2026 (testers' feedback): a ready report is shown
+        inside ONE folded section, closed by default, whose bar says what
+        is inside; the download stays outside it, just below. While the
+        report is being prepared, or if it failed, the "Analysis report"
+        heading and its message stay visible (nothing to open yet)."""
         # Batch 2 (29 November 2026): the cards are already on screen; the
         # report is still being written in the background.
         if session.report_pending():
+            st.subheader(T["ar_header"])
             with st.container(border=True):
                 st.markdown(f"⏳ {T['rs_report_preparing']}")
                 st.caption(T["rs_report_preparing_help"])
@@ -634,7 +632,7 @@ with error_boundary(
         report = getattr(session, "analysis_report", None)
         agreed_by_trigger, agreed_report = _agreed(session)
         if report:
-            # The same types as the cards and the highlighted text.
+            # The same types as the cards and the download.
             report = agreed_report or report
         types = T["evidence_type_labels"]
         areas = T["ar_area_names"]
@@ -681,19 +679,23 @@ with error_boundary(
                     st.markdown(f"**{T['ar_questions_header']}**")
                     _render_questions(lens_questions)
 
-            _safe_part("summary", _summary)
-            # At most 6, most important first (an older report may have
-            # up to 10; its first 6 are shown).
-            items = report_items(report)
-            if items:
-                st.markdown(f"**{T['ar_items_header']}**")
-                for item in items:
-                    _safe_part("report item", _item, item)
-            if report.get("unverified_quote_count"):
-                st.caption(T["ar_unverified_notice"].format(count=report["unverified_quote_count"]))
-            _safe_part("report questions", _questions)
-            st.caption(T["workspace_reminder"])
+            # Folded, closed by default (1 December 2026). Inside: exactly
+            # the same parts, in the same order, as before.
+            with st.expander(T["ar_fold_header"], expanded=False):
+                _safe_part("summary", _summary)
+                # At most 6, most important first (an older report may have
+                # up to 10; its first 6 are shown).
+                items = report_items(report)
+                if items:
+                    st.markdown(f"**{T['ar_items_header']}**")
+                    for item in items:
+                        _safe_part("report item", _item, item)
+                if report.get("unverified_quote_count"):
+                    st.caption(T["ar_unverified_notice"].format(count=report["unverified_quote_count"]))
+                _safe_part("report questions", _questions)
+                st.caption(T["workspace_reminder"])
         elif getattr(session, "analysis_report_failed", False):
+            st.subheader(T["ar_header"])
             st.info(T["ar_failed_notice"])
             if getattr(session, "can_retry_analysis_report", lambda: False)():
                 if st.button(T["ar_retry_button"], key="rs_ar_retry"):
@@ -710,10 +712,11 @@ with error_boundary(
         else:
             return
 
-        # Separate and optional: the printable page. Since the testers'
+        # Separate and optional: the printable page, outside the fold so it
+        # can be downloaded without opening the report. Since the testers'
         # feedback of 26 Nov 2026 it holds only the report (summary,
         # detected items, the lenses' questions) -- no cards and no
-        # highlighted text.
+        # case text.
         try:
             page = build_reflection_report_html(
                 T, getattr(session, "reflection_lang", st.session_state.lang), session.case_ref,
@@ -732,21 +735,9 @@ with error_boundary(
         )
         st.caption(T["rr_download_help"])
 
-    def _render_highlighted_text(session):
-        """The ANONYMISED text with every exact quote highlighted, one
-        colour per type, with the type also in words and a legend.
-        Folded by default (testers' feedback of 26 Nov 2026), so the
-        screen is shorter; one click opens it."""
-        if not session.safe_text:
-            return
-        quotes = _typed_quotes(session)
-        with st.expander(T["hl_header"], expanded=False):
-            st.caption(T["hl_intro"])
-            if not quotes:
-                st.caption(T["hl_none_found"])
-            types = T["evidence_type_labels"]
-            st.markdown(legend_html(types, T["hl_legend_title"]), unsafe_allow_html=True)
-            st.markdown(highlight_html(session.safe_text, quotes, types), unsafe_allow_html=True)
+    # 1 December 2026 (testers' feedback): the "Text with highlighted
+    # signals" section was removed. It repeated the anonymised text (see
+    # "View anonymised text") and every quote (see "What was detected").
 
 
     # =====================================================================
@@ -1052,12 +1043,12 @@ with error_boundary(
                     _render_opportunity_tab_body(session, opportunity)
 
         # November 2026 (EDE): after the eight cards, the analysis report
-        # (with the optional download underneath it), then the text with
-        # the quotes highlighted.
+        # (folded since 1 December 2026), with the optional download
+        # underneath it.
         st.divider()
 
         def _render_live_area(polling=False):
-            """The report, the highlighted text and Finish.
+            """The report, its download and Finish.
 
             Batch 2 (29 November 2026): while the report (or the save) is
             still being worked on in the background, this part of the
@@ -1084,7 +1075,6 @@ with error_boundary(
             report_pending = session.report_pending()
 
             _render_analysis_report(session)
-            _render_highlighted_text(session)
 
             st.divider()
 

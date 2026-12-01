@@ -117,8 +117,9 @@ class OnePlaceTests(unittest.TestCase):
         self.assertIn("report = agreed_report or report", self.page)
         # (December 2026: the download no longer contains the lens cards,
         # so there is no lens evidence there to agree.)
-        # Highlighted text.
-        self.assertIn("by_trigger, report = _agreed(session)", self.page)
+        # Highlighted text: removed from the results screen on 1 December
+        # 2026 (tests/test_results_page_tidy.py), so nothing to check here.
+        self.assertNotIn("_render_highlighted_text", self.page)
 
     def test_session_uses_the_one_rule(self):
         self.assertIn("from services.quote_types import agree_types", self.session)

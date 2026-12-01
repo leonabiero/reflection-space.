@@ -1,11 +1,18 @@
 """
-Highlighted text (November 2026, EDE)
-=======================================
+Type colours and highlighted text (November 2026, EDE)
+=======================================================
 
-Shows the ANONYMISED text with every exact evidence quote highlighted,
-one colour per type of evidence (bias, stereotype, prejudice, loaded
-label, incoherence). Used on the results screen (pages/reflection_space.py) and in the
-downloadable report (services/reflection_report_html.py).
+One colour per type of evidence (bias, stereotype, prejudice, loaded
+label, incoherence): the type badges and coloured quotes used on the
+cards, in "What was detected" on the results screen
+(pages/reflection_space.py) and in the downloadable report
+(services/reflection_report_html.py).
+
+1 December 2026 (testers' feedback): the results screen no longer shows
+the whole text highlighted ("Text with highlighted signals" was removed).
+highlight_html and legend_html are no longer used on screen; they are kept
+because the tests use them to check that a passage keeps one type and its
+accents everywhere.
 
 Rules:
   - Only quotes found exactly in the text are highlighted (same tolerance
@@ -27,9 +34,9 @@ from html import escape
 from services.evidence import locate_quote, EVIDENCE_TYPES
 
 # THE ONE PLACE where the colours of the four kinds of evidence are
-# defined. Everything that shows a type in colour -- the highlighted text
-# and its legend, the type badges on the cards, the on-screen analysis
-# report and the downloadable report -- takes them from here.
+# defined. Everything that shows a type in colour -- the type badges on
+# the cards, the on-screen analysis report and the downloadable report --
+# takes them from here.
 #
 # For each type: (semi-transparent background, underline style, solid
 # colour for the underline and the badge border).
@@ -158,8 +165,7 @@ def highlight_html(text, quotes, type_labels):
 def plain_text_html(text):
     """The text as HTML exactly as written: escaped (so symbols such as
     #, * or | in a document are never read as formatting), line breaks
-    and accents kept. Used for the first "view anonymised text" preview,
-    so it shows paragraphs the same way as the highlighted text."""
+    and accents kept. Used for the "view anonymised text" preview."""
     body = escape(text or "").replace("\n", "<br>")
     return f'<div style="line-height:1.7;white-space:normal;">{body}</div>'
 

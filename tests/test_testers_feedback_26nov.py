@@ -101,14 +101,16 @@ class ShorterReportTests(unittest.TestCase):
         self.assertEqual(ar.report_items(None), [])
         self.assertEqual(ar.report_items({"summary": "s"}), [])
 
-    def test_screen_shows_lens_questions_and_folds_the_highlighted_text(self):
-        body = PAGE[PAGE.index("def _render_analysis_report"):PAGE.index("def _render_highlighted_text")]
+    def test_screen_shows_lens_questions_and_no_highlighted_text(self):
+        # 1 December 2026: the highlighted text (folded since 26 Nov) was
+        # removed from the results page.
+        body = PAGE[PAGE.index("def _render_analysis_report"):PAGE.index("# Which stage are we in?")]
         self.assertIn("lens_questions = _lens_questions(session)", body)
         self.assertIn("_render_questions(lens_questions)", body)
         self.assertNotIn('report.get("questions")', body)
         self.assertIn("items = report_items(report)", body)
-        highlighted = PAGE[PAGE.index("def _render_highlighted_text"):]
-        self.assertIn('st.expander(T["hl_header"], expanded=False)', highlighted)
+        self.assertNotIn("_render_highlighted_text", PAGE)
+        self.assertNotIn('T["hl_header"]', PAGE)
 
     def test_cards_still_show_their_own_questions(self):
         self.assertIn("for q in questions:", PAGE)

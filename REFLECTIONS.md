@@ -1,5 +1,38 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## 1 December 2026 update — tidier results page
+
+Testers found the results page too long and repetitive. Nothing new is
+saved; what is saved is unchanged; the download is unchanged.
+
+- **"Texto con señales destacadas" removed** (EU "Testua, seinaleak
+  nabarmenduta", EN "Text with highlighted signals"). It showed the whole
+  anonymised text again with every quoted passage highlighted, plus a
+  legend. A tester asked for the report not to show the whole text with
+  all the biases marked, and it repeated two other parts: the text is in
+  "Ver texto anonimizado" and every quote is in "Lo que se ha detectado".
+  Its four texts were removed in all three languages, and the Help page
+  no longer mentions it.
+- **Kept unchanged:** the "Ver texto anonimizado" switch with its privacy
+  explanation; "Lo que se ha detectado" with its coloured quotes, type
+  labels, area and explanation; the colours themselves
+  (`services/highlight.py`); the one-type-per-passage rule.
+- **Analysis report folded.** On screen the whole report (Resumen, Lo que
+  se ha detectado, Preguntas para reflexionar, and the reminder sentence)
+  is now inside one folded section, closed by default, titled "Informe de
+  análisis: resumen, lo que se ha detectado y preguntas para reflexionar"
+  (EU "Analisi-txostena: laburpena, detektatu dena eta hausnartzeko
+  galderak", EN "Analysis report: summary, what was detected and questions
+  to reflect on"). Its content, colours, labels and order are unchanged.
+  The **Download report** button and its explanation stay outside, just
+  below the fold, so the report can be downloaded without opening it.
+  While the report is being prepared, or if it failed (with Retry), the
+  "Informe de análisis" heading and message stay visible, not folded.
+
+Tests: `test_results_page_tidy.py` (and small updates to
+`test_analysis_report.py`, `test_testers_feedback_26nov.py`,
+`test_testers_feedback_29nov.py`, `test_live_refresh_stops.py`).
+
 ## 1 December 2026 update — English "school" anonymiser fix; English heading
 
 **Anonymiser (English).** In a live English test, "Yassin has behavioural
@@ -94,7 +127,8 @@ lead. Nothing new is saved; what is saved is unchanged.
   longer writes questions of its own.
 - **Download:** only the report (summary, detected items, lens questions).
   The eight cards and the highlighted text are no longer in it.
-- **"Texto con señales destacadas"** stays, but is folded by default.
+- **"Texto con señales destacadas"** stays, but is folded by default
+  (removed completely on 1 December 2026, see above).
 - **New type "Incoherencia"** (EU "Inkoherentzia", EN "Inconsistency"):
   contradictions within the text, shown in green with a wavy underline
   and its own legend entry. They used to be labelled "Sesgo".
@@ -713,9 +747,10 @@ real number follows ("Profesional de referencia: Ane Etxeberria" →
   one place, `services/quote_types.py`.
 
 **Results screen:** each card shows the analysis open, then the typed
-quotes, then 1–2 questions; under the cards, the analysis report, an
-optional "Download report" button (anonymised text only), and the text with
-the quotes highlighted by type. None of it is saved.
+quotes, then 1–2 questions; under the cards, the analysis report (folded,
+closed by default, since 1 December 2026) and an optional "Download report"
+button (anonymised text only). The text with the quotes highlighted by type
+was removed on 1 December 2026. None of it is saved.
 
 **AI texts as plain text or "objects" (24 November 2026):** the AI
 sometimes sends a question or an analysis as a small object (for example

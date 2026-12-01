@@ -359,7 +359,9 @@ def log_report_failure(failure, lang, manual=False):
 
 def all_quotes(findings, report, text=None):
     """Every typed, verified quote from the lenses and the report, as
-    [{"quote", "type"}] -- what the highlighted text shows.
+    [{"quote", "type"}] -- what the highlighted text showed (removed from
+    the results screen on 1 December 2026; still used by the tests that
+    check one type per passage).
 
     (26 November 2026) With `text` (the anonymised text), every quote of
     the same passage gets the one agreed type (services/quote_types.py),

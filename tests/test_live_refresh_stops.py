@@ -303,7 +303,6 @@ class RefreshingAreaSwitchesItselfOffTests(unittest.TestCase):
             "ReflectionSession": SimpleNamespace(get_active=lambda: session),
             "_sync_session": lambda s: None,
             "_render_analysis_report": lambda s: drawn.append("report"),
-            "_render_highlighted_text": lambda s: drawn.append("text"),
             "_record_report_timing": lambda: None,
             "_start_fresh": lambda **k: None,
             "T": MagicMock(),
@@ -320,12 +319,13 @@ class RefreshingAreaSwitchesItselfOffTests(unittest.TestCase):
     def test_still_pending_while_refreshing_just_draws(self):
         fake_st, drawn = self._run_area(pending=True, polling=True)
         fake_st.rerun.assert_not_called()
-        self.assertEqual(drawn, ["report", "text"])
+        self.assertEqual(drawn, ["report"])
 
     def test_a_normal_page_run_draws_without_reloading(self):
         fake_st, drawn = self._run_area(pending=False, polling=False)
         fake_st.rerun.assert_not_called()
-        self.assertEqual(drawn, ["report", "text"])
+        # 1 December 2026: only the report; the highlighted text is gone.
+        self.assertEqual(drawn, ["report"])
 
 
 class NeedsLiveRefreshTests(unittest.TestCase):

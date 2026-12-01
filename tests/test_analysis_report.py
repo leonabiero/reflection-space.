@@ -197,8 +197,8 @@ class PrintablePageTests(unittest.TestCase):
         self.assertIn("<li>¿Pregunta de la lente?</li>", page)
         self.assertNotIn("¿Pregunta antigua del informe?", page)
         self.assertNotIn(T["rr_lenses_header"], page)        # no lens cards
-        self.assertNotIn(T["hl_header"], page)               # no highlighted text
-        self.assertNotIn(T["hl_legend_title"], page)
+        self.assertNotIn("Texto con señales destacadas", page)  # no highlighted text
+        self.assertNotIn("Leyenda:", page)
         self.assertNotIn("Cumple con todo", page)            # the text is not included
         self.assertNotIn("<script", page)
         self.assertNotIn("http", page.split("Content-Security-Policy")[1].split(">", 1)[1])
@@ -318,8 +318,8 @@ class ObjectStyleItemsTests(unittest.TestCase):
 class TranslationTests(unittest.TestCase):
     KEYS = ("workspace_analysis_header", "ar_header", "ar_summary_header", "ar_items_header",
             "ar_questions_header", "ar_failed_notice", "ar_retry_button", "ar_missing_quote",
-            "ar_unverified_notice", "ar_area_names", "ar_area_label", "evidence_type_labels", "hl_header",
-            "hl_legend_title", "hl_intro", "hl_none_found", "rr_download_button", "rr_download_help",
+            "ar_unverified_notice", "ar_area_names", "ar_area_label", "evidence_type_labels",
+            "ar_fold_header", "rr_download_button", "rr_download_help",
             "rr_print_title", "rr_print_confidential", "rr_print_meta", "rr_print_footer",
             "rr_lenses_header", "anon_placeholders", "rr_part_unreadable")
 
@@ -341,14 +341,16 @@ class TranslationTests(unittest.TestCase):
 
 
 class ScreenOrderTests(unittest.TestCase):
-    def test_report_first_then_optional_download_then_highlighted_text(self):
+    def test_folded_report_first_then_optional_download(self):
+        # 1 December 2026: the report is folded; the download stays below
+        # it; the highlighted text is gone.
         from pathlib import Path
         page = (Path(__file__).resolve().parents[1] / "pages" / "reflection_space.py").read_text(encoding="utf-8")
-        body = page[page.index("def _render_analysis_report"):page.index("def _render_highlighted_text")]
-        self.assertLess(body.index('st.subheader(T["ar_header"])'), body.index("st.download_button("))
-        call_report = page.index("_render_analysis_report(session)\n")
-        call_text = page.index("_render_highlighted_text(session)\n")
-        self.assertLess(call_report, call_text)
+        body = page[page.index("def _render_analysis_report"):page.index("# Which stage are we in?")]
+        self.assertLess(body.index('st.expander(T["ar_fold_header"], expanded=False)'),
+                        body.index("st.download_button("))
+        self.assertIn("_render_analysis_report(session)\n", page)
+        self.assertNotIn("_render_highlighted_text", page)
         # December 2026: the download holds only the report -- no text at
         # all, so certainly never the original.
         download_call = body[body.index("build_reflection_report_html("):body.index("st.download_button(")]

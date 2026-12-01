@@ -145,20 +145,25 @@ Requested by the EDE project team and approved by the project leads:
   companion") follows the same tone.
 - **Cards** show the analysis open, then the typed quotes, then the questions.
 - **Analysis report** (`services/analysis_report.py`): one extra call after
-  the lenses; shown under the cards, with an optional **Download report**
-  button underneath it (`services/reflection_report_html.py`, printable page
-  with anonymised text only). If it fails, the cards still show and there is
-  one Retry button. Nothing is saved.
-- **Highlighted text** (`services/highlight.py`): the anonymised text with
-  every exact quote highlighted, one colour and underline style per type,
-  the type also in words, with a legend. Since 24 November 2026 the colours
+  the lenses; shown under the cards. Since 1 December 2026 it sits inside
+  one folded section, closed by default ("Informe de análisis: resumen, lo
+  que se ha detectado y preguntas para reflexionar"), with an optional
+  **Download report** button underneath it, outside the fold
+  (`services/reflection_report_html.py`, printable page with anonymised
+  text only). If it fails, the cards still show and there is one Retry
+  button. Nothing is saved.
+- **Type colours** (`services/highlight.py`): one colour and underline
+  style per type, the type also in words. Since 24 November 2026 the colours
   are solid with dark text (Sesgo yellow, Prejuicio red, Estereotipo blue,
   Etiqueta cargada purple; since December 2026 also Incoherencia green), so they look the same on the dark screen, a
   light screen and paper, and both downloadable reports keep their colours
   when printed. The "View anonymised text" preview shows the text as
-  written (paragraphs and accents kept), like the highlighted text. The
-  quote under each finding of the analysis report is also shown in its
-  type's colour, on screen and in the download. Since 26 November 2026 a
+  written (paragraphs and accents kept). The quote under each finding of
+  the analysis report ("Lo que se ha detectado") is shown in its type's
+  colour, on screen and in the download. The separate "Texto con señales
+  destacadas" section (the whole text with every quote highlighted) was
+  removed on 1 December 2026 at the testers' request: it repeated "View
+  anonymised text" and "Lo que se ha detectado". Since 26 November 2026 a
   passage shows the same type everywhere (report first, then the most
   common lens type, then card order; `services/quote_types.py`).
 - **Chat replies** ("Explore with the companion") can be up to 1,000 tokens
@@ -253,7 +258,8 @@ From EDE's testers (Alexander, Markel, Anne), approved by the project lead:
   without duplicates; the report writes no questions of its own
   (`services/analysis_report.py`). The **download** contains only that
   report — no cards, no highlighted text. On screen the 8 cards stay and
-  the highlighted text is folded by default.
+  the highlighted text was folded by default (removed completely on
+  1 December 2026).
 - **New type "Incoherencia"** for contradictions within the text: green
   (`#4ADE80`, wavy underline), its own legend entry, in all three
   languages; the one-type-per-passage rule covers it
@@ -379,6 +385,11 @@ Tests are organised by what they guard:
   highlighted text, the "Incoherencia" type and colour, the area by name,
   the loaded-label rule, the reminder sentence, house numbers and dates
   without a year
+- `test_results_page_tidy.py` — 1 December 2026: the "Texto con señales
+  destacadas" section and its texts are gone in three languages (also from
+  the Help page); "View anonymised text" and "Lo que se ha detectado" still
+  work; the analysis report is one folded section, closed by default, with
+  all three parts inside and the download outside
 - `test_simple_reflection_screen.py` — the simplified screen: typed text vs
   uploaded document, the AI only ever receiving anonymised text, no fallback
   when anonymisation fails, the chosen language reaching every AI call

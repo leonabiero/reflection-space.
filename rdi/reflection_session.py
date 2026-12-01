@@ -455,8 +455,9 @@ class ReflectionSession:
 
     def all_typed_quotes(self):
         """Every typed, verified quote shown in this reflection (lens cards
-        and report), for the highlighted text, each passage with its one
-        agreed type (services/quote_types.py)."""
+        and report), each passage with its one agreed type
+        (services/quote_types.py). Made for the highlighted text, which was
+        removed from the results screen on 1 December 2026."""
         from services.analysis_report import all_quotes
         from rdi.conversation_builder import build_conversation
         lens = [{"evidence": getattr(o, "evidence", None) or []}
@@ -466,8 +467,8 @@ class ReflectionSession:
 
     def agreed_evidence(self):
         """({trigger: evidence}, analysis report) in which every quote of
-        the same passage has the same type -- what the cards, the report,
-        the highlighted text and the download show (26 November 2026,
+        the same passage has the same type -- what the cards, the report
+        and the download show (26 November 2026,
         services/quote_types.py). Works for a reflection opened before
         this version too."""
         from services.quote_types import agree_types
