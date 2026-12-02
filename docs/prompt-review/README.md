@@ -35,9 +35,9 @@ Internal notes for the developers (not for EDE). The Word document `Reflection_S
 | 12 | Nota sobre las etiquetas de anonimización | `services/anonymizer.py` | SENSITIVE_LABELS_NOTE (line 927) |
 | 13 | Idioma de la respuesta | `services/reflection_service.py` | LANG_INSTRUCTIONS (line 62) |
 | 14 | Mensaje con el texto del profesional | `services/reflection_service.py` | _call_companion_model() -> user message f-string (line 262) |
-| 15 | Conversación «Explorar con el acompañante»: papel y reglas | `rdi/companions/prompt_builder.py` | build_companion_conversation_prompt() -> focus_block (line 171) |
+| 15 | Conversación «Explorar con el asistente»: papel y reglas | `rdi/companions/prompt_builder.py` | build_companion_conversation_prompt() -> focus_block (line 171) |
 |  |  | `rdi/companions/prompt_builder.py` | build_companion_conversation_prompt() -> conversation_rules (line 179) |
-| 16 | Conversación «Explorar con el acompañante»: contexto que recibe la IA | `services/reflection_service.py` | continue_companion_conversation() -> context_block (line 393) |
+| 16 | Conversación «Explorar con el asistente»: contexto que recibe la IA | `services/reflection_service.py` | continue_companion_conversation() -> context_block (line 393) |
 |  |  | `services/reflection_service.py` | continue_companion_conversation() -> fixed assistant message (line 429) |
 | 17 | Revisión de patrones – paso 1: lectura de los textos por grupos | `services/pattern_text_analysis.py` | BATCH_SYSTEM_PROMPT (line 105), assembled in read_batch(); {minimum}=config.PATTERN_MIN_TEXTS_PER_PATTERN, {max_patterns}=MAX_PATTERNS_PER_BATCH |
 |  |  | `services/pattern_text_analysis.py` | build_batch_message() (user message) |
@@ -49,7 +49,7 @@ Internal notes for the developers (not for EDE). The Word document `Reflection_S
 | Call | Path | System prompt (in order) | Messages |
 |---|---|---|---|
 | Reflection, 8 parallel companion calls | `pages/reflection_space.py` → `rdi/orchestrator.py:run_reflection()` → `_generate_companion_with_retry()` → `services/reflection_service.py:generate_companion_reflection()` → `_call_companion_model()` | `build_companion_prompt()` = 1 + (2–9) + 10 + 11, then `"\n\n"` + 12 + `"\n\n"` + 13 | 14 |
-| "Explorar con el acompañante" conversation | `pages/reflection_space.py` → `services/reflection_service.py:continue_companion_conversation()` | `build_companion_conversation_prompt()` = 1 + 15 (focus) + 10 + 15 (rules), then 12 + 13 | 16, then history and new message (professional turns anonymised) |
+| "Explorar con el asistente" conversation | `pages/reflection_space.py` → `services/reflection_service.py:continue_companion_conversation()` | `build_companion_conversation_prompt()` = 1 + 15 (focus) + 10 + 15 (rules), then 12 + 13 | 16, then history and new message (professional turns anonymised) |
 | Pattern Review step 1 (per batch) | `pages/pattern_explorer.py` → `services/pattern_text_analysis.py:run_report()` → `analyse_texts()` → `read_batch()` → `_call()` | 17 (formatted) + 12 + 13 | `build_batch_message()` |
 | Pattern Review step 2 (final) | `analyse_texts()` → `_call()` | 18 (formatted) + 13 | `build_report_message()` |
 

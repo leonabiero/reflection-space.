@@ -172,7 +172,7 @@ Requested by the EDE project team and approved by the project leads:
   anonymised text" and "Lo que se ha detectado". Since 26 November 2026 a
   passage shows the same type everywhere (report first, then the most
   common lens type, then card order; `services/quote_types.py`).
-- **Chat replies** ("Explore with the companion") can be up to 1,000 tokens
+- **Chat replies** ("Explore this with the assistant") can be up to 1,000 tokens
   (was 400, which cut replies mid-word); see `SERVICE_USAGE_MONITORING.md`.
 - **Pattern Review** names repeated biases frankly ("When the same bias is
   repeated, it creates a pattern."), never the writers, and always keeps
@@ -298,6 +298,18 @@ At the testers' request the results page shows one thing at a time:
   chat box is kept. "Explored" (the companion chat was opened) is still
   recorded separately for My Reflection. The browser's own Back arrow is
   unchanged. See `REFLECTIONS.md`.
+
+## Wording: "lentes" and "asistente" (2 December 2026)
+
+At the request of EDE's project lead, the screens now say **lente**
+(Spanish and Basque) / **lens** (English) where they used to say tarjeta /
+txartel / card, and the
+chat button says **"Explorar con el asistente"** / "Explore this with the
+assistant" (Basque already said "Aztertu laguntzailearekin"). Only the
+displayed text in `services/locales/` changed; code, database fields,
+session keys and translation key names still say "card" and "companion",
+and the AI prompts did not change. Older notes in this file may still say
+"card". See `REFLECTIONS.md`.
 
 ## Demonstrations (17 November 2026)
 

@@ -221,7 +221,7 @@ month: **≈ $0.30 more a month**.
 
 ## 24 November 2026 — chat reply ceiling 400 → 1,000 tokens
 
-Replies in "Explore with the companion" sometimes stopped mid-word ("Ahí se
+Replies in "Explore this with the assistant" sometimes stopped mid-word ("Ahí se
 ve cóm") because they reached the 400-token ceiling. The ceiling is now
 1,000 tokens (`CHAT_REPLY_MAX_TOKENS` in `services/reflection_service.py`);
 the instructions still ask for 1–4 sentences and were not changed. If a

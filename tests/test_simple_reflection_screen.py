@@ -489,8 +489,8 @@ class SimplerResultsScreenTests(unittest.TestCase):
             for key in ("rs_info_header", "workspace_more_header", "workspace_questions_header",
                         "workspace_explore_button"):
                 self.assertTrue(lang.get(key), key)
-        self.assertEqual(LANG_EN["workspace_explore_button"], "Explore this with the companion")
-        self.assertEqual(LANG_ES["workspace_explore_button"], "Explorar con el acompañante")
+        self.assertEqual(LANG_EN["workspace_explore_button"], "Explore this with the assistant")
+        self.assertEqual(LANG_ES["workspace_explore_button"], "Explorar con el asistente")
 
 
 class MyReflectionGroupedTests(unittest.TestCase):

@@ -1,5 +1,25 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## 2 December 2026 update — "lentes" and "asistente" (wording only)
+
+EDE's project lead asked for the app to use the same words as the
+presentation video:
+
+- The eight reflection cards are now called **lentes** (Spanish),
+  **lenteak** (Basque, the word the app already used for "lens") and
+  **lenses** (English) everywhere on screen: the hint above the grid, the
+  progress and report messages, the Help page and the admin timing label.
+- The chat button is now **"Explorar con el asistente"** / **"Explore this
+  with the assistant"**. The Basque button already read "Aztertu
+  laguntzailearekin" ("laguntzaile" is the usual Basque word for
+  "assistant"), so it is unchanged.
+- Only displayed text changed (`services/locales/es.py`, `eu.py`,
+  `en.py`). Internal names (code, database fields, session keys,
+  translation keys such as `rs_cards_hint` and `cards_note`) still say
+  "card"/"companion". The AI prompts did not use these words, so they,
+  the prompt version and costs are unchanged. Older entries below keep
+  their original wording.
+
 ## 1 December 2026 update — names at the start of a sentence
 
 **The privacy gap.** A capitalised word at the start of a sentence or line
@@ -576,7 +596,7 @@ Status comes from `ReflectionSession.status_of()`.
 *December 2026 — one lens at a time (testers' feedback):* choosing a card
 no longer opens it below the grid. The card **replaces** the grid: its
 heading, then its full content exactly as before (analysis, typed quotes,
-questions, Explore with the companion, Retry for an unavailable lens).
+questions, Explore this with the assistant, Retry for an unavailable lens).
 **← Back to all lenses** (highlighted) and **← Previous lens / Next lens →**
 sit at the top and the bottom; Previous / Next follow the grid order and
 are greyed out on the first and last card (no wrap-around). While a card
@@ -746,7 +766,7 @@ saved with the reflection — see "Saved ORIGINAL text" above.)*
 |---|---|
 | Reflection code, case themes, type of text, optional link to an earlier code | Uploaded files |
 | | **Since 15 November 2026:** the AI's observations and questions |
-| *(Until 15 November 2026 only)* short verified passages the AI quoted, and the professional's private notes on observations | Conversation text with the companion |
+| *(Until 15 November 2026 only)* short verified passages the AI quoted, and the professional's private notes on observations | Conversation text with the assistant |
 | | Names or real file numbers (codes are random) |
 | **Since 10 November 2026:** the **original** text, for up to 15 months (see "Saved ORIGINAL text" above) | The anonymised copy (4–10 November 2026 only) |
 
@@ -839,7 +859,7 @@ are recognised and left untouched, so anonymising twice changes nothing and
 older saved texts read the same. The note sent to the AI lists the
 placeholders of the chosen language.
 
-**Chat:** messages typed in "Explore with the companion" use the same
+**Chat:** messages typed in "Explore this with the assistant" use the same
 language and the same person numbers as the document. The name→number list
 lives only in the browser session (never saved, never sent).
 
