@@ -52,9 +52,17 @@ with error_boundary("help", T=T, user_name=user_name, user_role=user_role):
     st.write(H["intro_body"])
     st.info(H["guardrail_note"])
 
-    st.subheader(H["journey_title"])
-    for step in H["journey_steps"]:
-        st.markdown(f"- {step}")
+    # December 2026 (product owner's decision): the first-time walkthrough
+    # is OPEN by default, so a new user sees it without clicking. Every
+    # other section below stays folded. Each step starts with its number
+    # in bold (not a Markdown list, so the numbers always show as written).
+    with st.expander(H["journey_title"], expanded=True):
+        for step in H["journey_steps"]:
+            st.markdown(step)
+        # Supervisors and Programme Managers start in Manager mode after
+        # signing in, so they are told how to reach the reflection screen.
+        if can_access_workspace(user_role, "Manager"):
+            st.info(H["journey_manager_note"])
 
     st.divider()
 
@@ -71,9 +79,13 @@ with error_boundary("help", T=T, user_name=user_name, user_role=user_role):
         with st.expander(H["reflection_section_title"], expanded=False):
             st.write(H["reflection_section_body"])
             st.write(H["cards_note"])
+            # The eight lenses, in the order and with the exact names shown
+            # on the cards (the names come from the cards' own texts, so
+            # Help can never drift from the screen).
             st.markdown(f"**{H['dimensions_title']}**")
             for dim in H["dimensions"]:
-                st.markdown(f"- **{dim['label']}** \u2014 {dim['desc']}")
+                label = T["section_labels"].get(dim["key"], dim["key"])
+                st.markdown(f"- **{label}** \u2014 {dim['desc']}")
 
         with st.expander(H["growth_section_title"], expanded=False):
             st.write(H["growth_section_body"])
@@ -92,6 +104,10 @@ with error_boundary("help", T=T, user_name=user_name, user_role=user_role):
             with st.expander(H["pattern_review_section_title"], expanded=False):
                 st.write(H["pattern_review_section_body"].format(
                     minimum=PATTERN_MIN_TEXTS, maximum=PATTERN_MAX_MONTHS))
+                # December 2026: the same journey as numbered steps.
+                for step in H["pattern_review_steps"]:
+                    st.markdown(step.format(
+                        minimum=PATTERN_MIN_TEXTS, maximum=PATTERN_MAX_MONTHS))
 
         st.divider()
 

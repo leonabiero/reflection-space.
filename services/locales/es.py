@@ -351,66 +351,87 @@ LANG_ES = {'title': '🧠 Espacio de Reflexión',
  'help': {'nav_label': '❓ Ayuda',
           'page_title': 'Guía rápida de Reflection Space',
           'intro_title': '¿Qué es Reflection Space?',
-          'intro_body': 'Reflection Space te ayuda a reflexionar sobre un caso en el momento: escribes, pegas o subes el caso y la IA hace un análisis directo y fundamentado en ocho dimensiones profesionales -- por ejemplo, si la voz de la persona usuaria está presente, o si aparecen estereotipos, sesgos o etiquetas cargadas --, con preguntas para reflexionar y un informe de análisis. Analiza la documentación, nunca te juzga a ti. No es un lugar para guardar documentos: el análisis y las preguntas de la IA no se conservan.',
+          'intro_body': 'Reflection Space te ayuda a reflexionar sobre cómo está escrito un caso. Escribes, pegas o subes un texto y la IA lo mira con ocho lentes: por ejemplo, si se oye la voz de la persona, o si aparecen estereotipos, sesgos o etiquetas cargadas. Te da preguntas para pensar y un informe de análisis. Analiza el texto, nunca te juzga a ti. Lo que dice la IA no se guarda.',
           'guardrail_note': 'La herramienta nunca califica, puntúa ni decide nada por ti. Tú '
                             'decides qué hacer, si acaso, con lo que te haya hecho pensar.',
-          'journey_title': 'Cómo funciona',
-          'journey_steps': ['1. Reflexionemos -- escribe o pega tu texto, o sube un documento (Word, PDF o texto). No hace falta ninguna referencia, tipo de texto ni tema.', '2. Elige el idioma de la reflexión (Español, Euskara o English) y pulsa Reflexionar. El texto se anonimiza automáticamente antes de que lo reciba la IA.', '3. Reflexión profesional -- explora las ocho dimensiones reflexivas, conversa brevemente sobre alguna si quieres y termina. Después, el texto del caso se retira de la pantalla; las observaciones y preguntas de la IA no se conservan.'],
-          'practitioner_title': 'Espacio del profesional',
-          'doc_section_title': '📝 Tu caso -- escribir, pegar o subir',
-          'doc_section_body': 'En Reflection Space escribes o pegas tu texto en un solo cuadro, o subes un Word, PDF o texto (solo se lee el texto; el archivo no se guarda). Si escribes un texto y además subes un documento, se te preguntará sobre cuál quieres reflexionar. No tienes que dar ninguna referencia ni dato del caso: la aplicación crea sola un código neutro (por ejemplo RS-7F3K2Q) que no identifica a nadie. El texto original se guarda de forma segura y se usa, anonimizado, en la Revisión de patrones (ver abajo).',
-          'original_saved_note': 'El texto original se guarda de forma segura en una base de datos de la UE, durante un máximo de {months} meses. Solo tú puedes leerlo, en Mi Reflexión. También se usa, sin tu nombre, en la Revisión de patrones del equipo de gestión: se vuelve a anonimizar antes de que lo lea la IA, y los responsables solo ven el informe general de la IA, nunca tu texto. Pasado ese tiempo se borra automáticamente; la reflexión se mantiene.',
-          'reflection_section_title': '🪞 Reflection Space -- reflexionar en el momento',
-          'reflection_section_body': 'Al pulsar Reflexionar, tu texto se anonimiza automáticamente (se ocultan nombres, direcciones y otros datos identificativos; el contexto, como el sexo, el origen o la edad, se deja visible) y solo esa versión protegida se envía a la IA. Si la anonimización fallara, no se envía nada. En los resultados, «Ver texto anonimizado» te muestra exactamente lo que recibió la IA. Debajo de las lentes verás el informe de análisis, plegado: ábrelo para leer el resumen, lo que se ha detectado y las preguntas para reflexionar (al final del informe tienes un botón para descargarlo, si quieres). Explora cualquiera de las ocho dimensiones, abre una breve conversación sobre alguna si quieres y pulsa Terminar reflexión. Las observaciones y preguntas de la IA son solo para ti y no se conservan.',
-          'cards_note': 'Las ocho lentes se muestran juntas en una sola vista. El punto de la esquina indica qué encontró cada una: verde, hay algo que analizar; gris, nada destacable en este texto; naranja, no disponible ahora (puedes reintentarlo dentro de la lente). Al abrir una lente ves el análisis de la IA, los pasajes en que se basa (con su tipo: sesgo, estereotipo, prejuicio o etiqueta cargada) y las preguntas. La lente abierta ocupa el lugar de todas las demás: vuelve con «← Volver a todas las lentes» (arriba y abajo) o pasa a otra con «← Lente anterior» y «Lente siguiente →». Las lentes que ya has abierto llevan la marca «✓ Vista» y puedes volver a abrirlas cuando quieras. Debajo de las lentes (no mientras una está abierta) está el informe de análisis, plegado (ábrelo cuando quieras); al final del informe, dentro de la sección plegada, está el botón opcional para descargarlo.',
-          'dimensions_title': 'Las ocho dimensiones reflexivas',
-          'dimensions': [{'label': 'Voz de la persona usuaria',
-                          'desc': '¿Está presente la voz, los objetivos y las preferencias de la '
-                                  'persona, o el relato viene sobre todo del profesional?'},
-                         {'label': 'Observación frente a interpretación',
-                          'desc': '¿Hay afirmaciones presentadas como hechos observados que en '
-                                  'realidad son interpretación, suposición u opinión?'},
-                         {'label': 'Etiquetas y lenguaje',
-                          'desc': '¿Hay etiquetas o términos cargados que puedan influir '
-                                  'silenciosamente en cómo se percibe a esta persona o familia?'},
-                         {'label': 'Posibles sesgos',
-                          'desc': '¿Hay estereotipos o suposiciones no examinadas relacionadas con '
-                                  'origen, género, edad, situación migratoria, salud mental o '
-                                  'consumo de sustancias?'},
-                         {'label': 'Evidencia para las decisiones',
-                          'desc': '¿Están las decisiones de intervención claramente respaldadas '
-                                  'por evidencia, o dependen de supuestos implícitos?'},
-                         {'label': 'Información ausente',
-                          'desc': '¿Falta información relevante cuya ausencia podría cambiar cómo '
-                                  'se entiende la situación?'},
-                         {'label': 'Fortalezas frente a déficits',
-                          'desc': '¿El lenguaje se centra sobre todo en los problemas y déficits, '
-                                  'dejando de lado las fortalezas y recursos de la persona?'},
-                         {'label': 'Continuidad',
-                          'desc': '¿Hay contradicciones o cambios notables entre este documento y '
-                                  'los anteriores?'}],
-          'delete_note': 'Puedes borrar cualquiera de tus reflexiones desde «Tus reflexiones guardadas», al '
-                          'final de Mi reflexión. Desaparece en todas partes al momento; durante {hours} '
-                          'horas puedes recuperarla y después se borra definitivamente.',
-          'growth_section_title': '🌱 Mi Reflexión -- tu diario personal',
-          'growth_section_body': 'Mi Reflexión es tu propio espacio: los temas que más has explorado, una línea de tiempo de tus momentos de reflexión y la lista de tus reflexiones, donde puedes leer tu texto guardado y borrar una reflexión. Sin puntuaciones ni comparaciones con nadie.',
-          'manager_title': 'Espacio del equipo directivo',
-          'admin_title': '🛠️ Administración del sistema',
-          'admin_section_body': 'Administración del sistema reúne la lista de usuarios, el estado '
+          'journey_title': '👣 Cómo funciona: tu primera reflexión, paso a paso',
+          'journey_steps': ['**1.** En el menú de la izquierda, abre «🌿 Espacio de reflexión».',
+                            '**2.** Antes de empezar, quita del texto los nombres y detalles que no hagan falta. La aplicación oculta los nombres sola, pero ninguna regla los detecta todos.',
+                            '**3.** Escribe o pega tu texto en «Tu material de reflexión», o súbelo en «O sube un documento (Word, PDF o texto)».',
+                            '**4.** Elige el «Idioma de la reflexión» y pulsa «Reflexionar». Espera unos segundos: una línea te muestra cómo avanza.',
+                            '**5.** Comprueba los nombres. Arriba de los resultados, abre «Información de la reflexión» y activa «Ver texto anonimizado»: es exactamente lo que recibió la IA. Si ves un nombre o un dato que identifique a alguien, avisa con «🚩 Reportar un problema» (en la barra lateral).',
+                            '**6.** Abre las ocho lentes, que aparecen bajo «Oportunidades de reflexión». Pulsa una para abrirla. Pasa a otra con «← Lente anterior» y «Lente siguiente →», y vuelve con «← Volver a todas las lentes». El contador «Vistas: X de 8» te dice cuántas has abierto.',
+                            '**7.** Si quieres hablar sobre una lente, pulsa «Explorar con el asistente», escribe tu pregunta o comentario y pulsa «Enviar».',
+                            '**8.** Lee el informe. En la vista de todas las lentes, debajo, abre «Informe de análisis: resumen, lo que se ha detectado y preguntas para reflexionar». Puede llegar un poco después que las lentes. Al final del informe tienes «Descargar informe (opcional)».',
+                            '**9.** Pulsa «Terminar reflexión». El texto se retira de la pantalla y los resultados no se pueden volver a abrir: si quieres el informe, descárgalo antes.'],
+          'journey_manager_note': 'Si eres supervisor/a o responsable de programa: al entrar en la aplicación empiezas en la Revisión de patrones. Para reflexionar sobre un texto tuyo, en la barra lateral cambia «Modo de trabajo» a «Práctica».',
+          'practitioner_title': 'Modo «Práctica»: reflexionar sobre tus textos',
+          'doc_section_title': '📝 Tu texto: escribir, pegar o subir',
+          'doc_section_body': 'Escribe o pega tu texto en el cuadro, o sube un Word, PDF o texto (solo se lee el texto; el archivo no se guarda). Si haces las dos cosas, la aplicación te pregunta sobre cuál quieres reflexionar. No hace falta dar ninguna referencia del caso: la aplicación crea sola un código neutro (por ejemplo RS-7F3K2Q) que no identifica a nadie.',
+          'original_saved_note': 'Tu texto original se guarda de forma segura en una base de datos de la UE durante un máximo de {months} meses, y después se borra solo. Solo tú puedes leerlo, en «🌱 Mi Reflexión». También se usa, sin tu nombre, en la Revisión de patrones: se vuelve a anonimizar antes de que lo lea la IA, y los responsables solo ven el informe general, nunca tu texto.',
+          'reflection_section_title': '🪞 Los resultados: lentes, asistente e informe',
+          'reflection_section_body': 'Al pulsar «Reflexionar», tu texto se anonimiza: se ocultan los nombres y otros datos que identifican a alguien, y se deja visible el contexto (como el sexo, el origen o la edad). Solo esa versión se envía a la IA; si la anonimización falla, no se envía nada. Primero aparecen las lentes y, unos segundos después, el informe de análisis debajo de ellas. Si pulsas «Terminar reflexión» antes de que llegue el informe, no lo verás. Lo que dice la IA es solo para ti y no se guarda.',
+          'cards_note': 'Cada lente tiene un punto de color: verde, hay algo que analizar; gris, nada destacable en este texto; naranja, no disponible ahora (dentro de la lente puedes reintentarlo). Dentro de una lente ves el análisis, los pasajes de tu texto en que se basa (con su tipo: sesgo, estereotipo, prejuicio, etiqueta cargada o incoherencia) y preguntas para reflexionar. Mientras una lente está abierta, las demás, el informe y «Terminar reflexión» no se ven: vuelve con «← Volver a todas las lentes». Las lentes que ya has abierto llevan «✓ Vista» y puedes volver a abrirlas cuando quieras.',
+          'dimensions_title': 'Las ocho lentes',
+          'dimensions': [{'key': 'client_voice',
+                          'desc': '¿Se oye la voz de la persona (lo que quiere y lo que prefiere), o '
+                                  'el relato es sobre todo del profesional?'},
+                         {'key': 'observation_vs_interpretation',
+                          'desc': '¿Hay cosas presentadas como hechos que en realidad son '
+                                  'interpretación, suposición u opinión?'},
+                         {'key': 'labels_and_language',
+                          'desc': '¿Hay etiquetas o palabras cargadas que puedan influir en cómo se '
+                                  've a esta persona o familia?'},
+                         {'key': 'possible_bias',
+                          'desc': '¿Hay estereotipos o suposiciones sobre el origen, el género, la '
+                                  'edad, la situación migratoria, la salud mental o el consumo?'},
+                         {'key': 'missing_information',
+                          'desc': '¿Falta información importante que podría cambiar cómo se entiende '
+                                  'la situación?'},
+                         {'key': 'evidence_for_decisions',
+                          'desc': '¿Las decisiones se apoyan en hechos claros, o en suposiciones?'},
+                         {'key': 'continuity',
+                          'desc': '¿Hay contradicciones, incoherencias o cambios sin explicar dentro '
+                                  'del texto?'},
+                         {'key': 'strengths_and_deficits',
+                          'desc': '¿El texto habla sobre todo de problemas y carencias, y deja de '
+                                  'lado las fortalezas y recursos de la persona?'}],
+          'delete_note': 'Para borrar una reflexión, ve a «Tus reflexiones guardadas», al final de «🌱 Mi '
+                          'Reflexión», y pulsa «Borrar». Desaparece al momento de todas partes. Durante '
+                          '{hours} horas puedes recuperarla con «Recuperar»; después se borra para siempre.',
+          'growth_section_title': '🌱 Mi Reflexión: tu espacio personal',
+          'growth_section_body': 'En «🌱 Mi Reflexión» ves las lentes que más has explorado, tus momentos de reflexión recientes y la lista de tus reflexiones, donde puedes volver a leer tu texto guardado. Sin puntuaciones ni comparaciones con nadie.',
+          'manager_title': 'Modo «Gestión / Supervisión»: Revisión de patrones',
+          'admin_title': '🛠️ Administración del Sistema',
+          'admin_section_body': 'Administración del Sistema reúne la lista de usuarios, el estado '
                                 'del sistema, la prueba de anonimización, las comprobaciones de '
-                                'estado de las traducciones, el Centro de Diagnóstico (la lista '
-                                'de problemas registrados) y el uso y los costes de los '
-                                'servicios. También permite borrar de forma definitiva todos los '
-                                'datos guardados para empezar de cero.',
+                                'las traducciones, el Centro de Diagnóstico (la lista de problemas '
+                                'registrados) y el uso y los costes de los servicios. También '
+                                'permite borrar para siempre todos los datos guardados y empezar '
+                                'de cero.',
           'report_problem_title': '🚩 Reportar un problema',
-          'report_problem_body': 'Cada página tiene un control 🚩 Reportar un problema en la barra '
-                                 'lateral, disponible para todo el mundo. Describe lo ocurrido con '
-                                 'tus propias palabras y pulsa Enviar -- el sistema añade '
-                                 'automáticamente el contexto de página, sesión y navegación.',
+          'report_problem_body': 'En la barra lateral de cada página tienes «🚩 Reportar un problema». '
+                                 'Ábrelo, cuenta con tus palabras qué ha pasado y pulsa «Enviar '
+                                 'informe». La aplicación añade sola los datos técnicos que el equipo '
+                                 'necesita.',
           'privacy_title': '🔒 Privacidad y datos',
-          'privacy_points': ['El texto original del caso se guarda de forma segura en una base de datos de la UE durante un tiempo limitado y solo tú puedes leerlo. A la IA solo se envía la versión anonimizada.', 'La anonimización oculta los datos que identifican directamente a alguien (nombres y apellidos, direcciones, documentos de identidad, teléfonos, correos, fechas, lugares de residencia y organizaciones) y, además, las opiniones políticas y la afiliación sindical. Cada persona distinta se numera: [PERSONA 1], [PERSONA 2]… (el mismo número es siempre la misma persona); [PERSONA] sin número es una persona que el texto no permite distinguir con seguridad. A propósito, y con la aprobación de EDE, se deja visible el contexto donde suelen aparecer los sesgos: sexo y género, origen étnico, origen y nacionalidad, situación migratoria, religión, edad, salud mental, consumo, discapacidad y orientación sexual. Las pistas indirectas no siempre se detectan, así que conviene no escribir más detalles de los necesarios.', 'Cada reflexión se identifica con un código neutro y temas sin datos personales, nunca con nombres.', 'Tu texto original se usa, sin tu nombre, en la Revisión de patrones del equipo de gestión: se vuelve a anonimizar antes de que lo lea la IA, y los responsables solo ven el informe general de la IA, nunca tu texto. Las observaciones y preguntas de la IA no se conservan.', 'El contenido de las conversaciones reflexivas nunca se guarda más allá de la sesión -- solo se registra qué tema se exploró y cuándo.', 'Mi Reflexión es personal y no admite comparaciones: sin puntuaciones, sin clasificaciones, visible solo para ti.', 'El control de acceso basado en roles se aplica en dos niveles en toda la aplicación.', 'Si se reflexiona de nuevo sobre un texto idéntico a uno ya guardado (solo se ignoran los espacios, los saltos de línea y las mayúsculas), no se guarda una segunda copia. Se comprueba con una huella codificada del texto, nunca con una copia adicional, y la huella se borra junto con el texto.'],
+          'privacy_points': ['Tu texto original se guarda de forma segura en una base de datos de la UE durante un tiempo limitado, y solo tú puedes leerlo. A la IA solo se envía la versión anonimizada.',
+                             'La anonimización oculta nombres y apellidos, direcciones, documentos de identidad, teléfonos, correos, fechas, lugares y organizaciones, y también las opiniones políticas y la afiliación sindical. Cada persona recibe un número: [PERSONA 1], [PERSONA 2]… (el mismo número es siempre la misma persona; [PERSONA] sin número es alguien a quien el texto no permite distinguir). A propósito, y con la aprobación de EDE, se deja visible el contexto donde suelen aparecer los sesgos: sexo y género, origen y nacionalidad, situación migratoria, religión, edad, salud, consumo, discapacidad y orientación sexual.',
+                             'Ninguna regla detecta todos los nombres ni todas las pistas. Antes de pulsar «Reflexionar», quita los nombres y detalles que no hagan falta, y después comprueba siempre «Ver texto anonimizado».',
+                             'Cada reflexión se identifica con un código neutro (por ejemplo RS-7F3K2Q), nunca con nombres.',
+                             'La Revisión de patrones usa tu texto sin tu nombre: se vuelve a anonimizar antes de que lo lea la IA, y los responsables solo ven el informe general, nunca tu texto.',
+                             'Lo que dice la IA (el análisis, las preguntas y las conversaciones con el asistente) no se guarda. Solo se anota qué lente exploraste y cuándo.',
+                             '«🌱 Mi Reflexión» es solo para ti: sin puntuaciones, sin clasificaciones y sin comparaciones.',
+                             'Si reflexionas otra vez sobre un texto idéntico a uno ya guardado (sin contar espacios, saltos de línea ni mayúsculas), no se guarda una segunda copia. La aplicación lo comprueba con una huella del texto (un código), nunca con otra copia, y la huella se borra junto con el texto.'],
           'pattern_review_section_title': '🔎 Revisión de patrones',
-          'pattern_review_section_body': 'Para personas supervisoras y responsables de programa. Escribe cuántos meses quieres analizar (de 1 a {maximum}) y pulsa Identificar patrones: la IA lee los textos anonimizados que las y los trabajadores sociales escribieron en ese periodo y redacta un informe sobre los patrones que se repiten en cómo se escriben los casos. Solo ves el informe, nunca los textos ni quién los escribió. Hacen falta al menos {minimum} textos, y un patrón solo se incluye si aparece en varios textos. Cada informe se guarda con su fecha y periodo, y se puede descargar para imprimir. Descargarlo no borra nada; cuando ya tengas el archivo, «Ya tengo el archivo: eliminar informe» lo elimina de la aplicación de forma permanente, para todo el equipo de gestión (antes se pide confirmación). Cuando el mismo sesgo se repite, forma un patrón: el informe lo nombra con franqueza y razones fundamentadas, y siempre incluye sus límites.'},
+          'pattern_review_section_body': 'Para personas supervisoras y responsables de programa. La IA lee los textos que las y los trabajadores sociales escribieron en un periodo (de 1 a {maximum} meses; hacen falta al menos {minimum} textos) y redacta un informe sobre lo que se repite en cómo se escriben los casos. Cuando el mismo sesgo se repite en varios textos, forma un patrón: el informe lo nombra con franqueza, nunca nombra a las personas y siempre explica sus límites. Solo ves el informe, nunca los textos ni quién los escribió.',
+          'pattern_review_steps': ['**1.** En la barra lateral, en «Modo de trabajo», elige «Gestión / Supervisión» y abre «🔎 Revisión de patrones». (Al entrar en la aplicación ya empiezas aquí.)',
+                                   '**2.** Escribe en el cuadro cuántos meses quieres analizar (de 1 a {maximum}). Debajo verás cuántos textos hay en ese periodo.',
+                                   '**3.** Pulsa «Identificar patrones». Hacen falta al menos {minimum} textos: si hay menos, el botón aparece en gris. El informe puede tardar unos minutos.',
+                                   '**4.** Lee el informe en «Informes guardados».',
+                                   '**5.** Si quieres guardarlo, pulsa «Descargar informe para imprimir». Descargar no borra nada.',
+                                   '**6.** Cuando ya tengas el archivo, pulsa «Ya tengo el archivo: eliminar informe» y confirma con «Sí, eliminar». Se borra para todo el equipo de gestión, y ya puedes hacer una revisión nueva. Si hay varios informes, «Eliminar todos los informes guardados» los borra todos a la vez.',
+                                   '**7.** Para reflexionar sobre un texto tuyo, cambia «Modo de trabajo» a «Práctica».']},
  'admin_usage_header': '💰 Uso y Costes de Servicios',
  'admin_usage_caption': 'Lo que cuesta cada servicio externo en este proyecto piloto, estimado a '
                         'partir del uso real registrado de las API. Las cifras marcadas como '

@@ -311,6 +311,19 @@ session keys and translation key names still say "card" and "companion",
 and the AI prompts did not change. Older notes in this file may still say
 "card". See `REFLECTIONS.md`.
 
+## Help for first-time users (4 December 2026)
+
+New EDE staff start without training, so the Help page (`pages/help.py`,
+texts under `help` in `services/locales/`) was rewritten in plain words.
+It opens with a 9-step walkthrough, unfolded by default: write, paste or
+upload, press Reflexionar, **check "Ver texto anonimizado" for names**,
+open the lenses one at a time, use the assistant, open the folded report
+and its download, then Finish. Supervisors and Programme Managers also
+see how to switch "Modo de trabajo" and Pattern Review as numbered steps.
+Help says "lentes" throughout and takes the eight lens names straight
+from the cards, and every button and menu is named exactly as on
+screen in each language. Only Help changed. See `REFLECTIONS.md`.
+
 ## Demonstrations (17 November 2026)
 
 Demonstrations use a **separate demo app with its own empty database**,

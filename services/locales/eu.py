@@ -348,69 +348,88 @@ LANG_EU = {'title': '🧠 Hausnarketa Gunea',
  'help': {'nav_label': '❓ Laguntza',
           'page_title': 'Reflection Spaceren gida azkarra',
           'intro_title': 'Zer da Reflection Space?',
-          'intro_body': 'Reflection Spacek kasu bati buruz une berean hausnartzen laguntzen dizu: kasua idatzi, itsatsi edo igotzen duzu eta AAk analisi zuzen eta oinarritua egiten du zortzi dimentsio profesionaletan -- adibidez, erabiltzailearen ahotsa agertzen den, edo estereotipoak, alborapenak edo etiketa kargatuak agertzen diren --, hausnartzeko galderekin eta analisi-txosten batekin. Dokumentazioa aztertzen du, ez zaitu inoiz zu epaitzen. Ez da dokumentuak gordetzeko lekua: AAren analisia eta galderak ez dira gordetzen.',
+          'intro_body': 'Reflection Spacek kasu bat nola idatzita dagoen hausnartzen laguntzen dizu. Testu bat idatzi, itsatsi edo igotzen duzu eta AAk zortzi lenterekin begiratzen dio: adibidez, pertsonaren ahotsa entzuten den, edo estereotipoak, alborapenak edo etiketa kargatuak agertzen diren. Pentsatzeko galderak eta analisi-txosten bat ematen dizkizu. Testua aztertzen du, ez zaitu inoiz zu epaitzen. AAk esaten duena ez da gordetzen.',
           'guardrail_note': 'Tresnak ez du inoiz ezer kalifikatzen, puntuatzen edo zure ordez '
                             'erabakitzen. Zuk erabakitzen duzu zer egin, ezer egitekotan, '
                             'pentsarazi dizunarekin.',
-          'journey_title': 'Nola dabilen',
-          'journey_steps': ['1. Hausnar dezagun -- idatzi edo itsatsi zure testua, edo igo dokumentu bat (Word, PDF edo testua). Ez da erreferentziarik, testu motarik edo gairik behar.', '2. Aukeratu hausnarketaren hizkuntza (Español, Euskara edo English) eta sakatu Hausnartu. Testua automatikoki anonimizatzen da AAk jaso aurretik.', '3. Hausnarketa profesionala -- arakatu zortzi dimentsio erreflexiboak, hitz egin labur haietako bati buruz nahi baduzu, eta amaitu. Ondoren, kasuaren testua pantailatik kentzen da; AAren behaketak eta galderak ez dira gordetzen.'],
-          'practitioner_title': 'Profesionalaren area',
-          'doc_section_title': '📝 Zure kasua -- idatzi, itsatsi edo igo',
-          'doc_section_body': 'Reflection Spacen zure testua koadro bakar batean idatzi edo itsasten duzu, edo Word, PDF edo testu bat igotzen duzu (testua bakarrik irakurtzen da; fitxategia ez da gordetzen). Testu bat idatzi eta dokumentu bat ere igotzen baduzu, zeri buruz hausnartu nahi duzun galdetuko zaizu. Ez duzu kasuaren erreferentziarik edo daturik eman behar: aplikazioak berak sortzen du kode neutro bat (adibidez RS-7F3K2Q), inor identifikatzen ez duena. Jatorrizko testua modu seguruan gordetzen da eta, anonimizatuta, Patroien berrikuspenean erabiltzen da (ikus behean).',
-          'original_saved_note': 'Jatorrizko testua modu seguruan gordetzen da EBko datu-base batean, gehienez {months} hilabetez. Zuk bakarrik irakur dezakezu, Nire Hausnarketan. Kudeaketa-taldearen Patroien berrikuspenean ere erabiltzen da, zure izenik gabe: berriro anonimizatzen da AAk irakurri aurretik, eta arduradunek AAren txosten orokorra bakarrik ikusten dute, inoiz ez zure testua. Denbora hori igarotakoan automatikoki ezabatzen da; hausnarketak bere horretan jarraitzen du.',
-          'reflection_section_title': '🪞 Reflection Space -- une berean hausnartu',
-          'reflection_section_body': 'Hausnartu sakatzean, zure testua automatikoki anonimizatzen da (izenak, helbideak eta beste datu identifikatzaile batzuk ezkutatzen dira; testuingurua, sexua, jatorria edo adina adibidez, ikusgai geratzen da) eta bertsio babestu hori bakarrik bidaltzen zaio AAri. Anonimizazioak huts egingo balu, ez da ezer bidaltzen. Emaitzetan, «Ikusi testu anonimizatua» aukerak AAk jaso zuena erakusten dizu. Lenteen azpian analisi-txostena ikusiko duzu, tolestuta: ireki ezazu laburpena, detektatu dena eta hausnartzeko galderak irakurtzeko (txostenaren amaieran deskargatzeko botoi bat duzu, nahi baduzu). Arakatu zortzi dimentsioetako edozein, ireki elkarrizketa labur bat nahi baduzu, eta sakatu Amaitu hausnarketa. AAren behaketak eta galderak zuretzat bakarrik dira eta ez dira gordetzen.',
-          'cards_note': 'Zortzi lenteak ikuspegi bakarrean agertzen dira, elkarrekin. Izkinako puntuak bakoitzak zer aurkitu duen adierazten du: berdea, badago zer aztertu; grisa, ezer nabarmenik ez testu honetan; laranja, orain ez dago erabilgarri (lentearen barruan berriro saia zaitezke). Lente bat irekitzean AAren analisia, oinarri dituen pasarteak (bere motarekin: alborapena, estereotipoa, aurreiritzia edo etiketa kargatua) eta galderak ikusten dituzu. Irekitako lenteak beste guztien lekua hartzen du: itzuli «← Itzuli lente guztietara» botoiarekin (goian eta behean) edo pasa beste batera «← Aurreko lentea» eta «Hurrengo lentea →» botoiekin. Dagoeneko ireki dituzun lenteek «✓ Ikusita» marka dute, eta nahi duzunean ireki ditzakezu berriro. Lenteen azpian (ez lente bat irekita dagoen bitartean) analisi-txostena dago, tolestuta (ireki nahi duzunean); txostenaren amaieran, tolestutako atalaren barruan, hura deskargatzeko aukerako botoia dago.',
-          'dimensions_title': 'Zortzi gogoeta-dimentsioak',
-          'dimensions': [{'label': 'Pertsonaren ahotsa',
-                          'desc': 'Pertsonaren ahotsa, helburuak eta hobespenak presente al daude, '
-                                  'edo narrazioa batez ere profesionalarengandik dator?'},
-                         {'label': 'Behaketa vs interpretazioa',
-                          'desc': 'Behatutako gertakari gisa aurkeztutako baieztapenak, egiazki '
-                                  'interpretazio, suposizio edo iritzi al dira batzuk?'},
-                         {'label': 'Etiketak eta hizkuntza',
-                          'desc': 'Badira etiketa edo termino kargatuak pertsona edo familia hau '
-                                  'nola hautematen den isilean bideratu dezaketenak?'},
-                         {'label': 'Balizko alborapena',
-                          'desc': 'Badira jatorriarekin, generoarekin, adinarekin, '
-                                  'migrazio-egoerarekin, osasun mentalarekin edo substantzien '
-                                  'kontsumoarekin lotutako estereotipo edo aztertu gabeko '
-                                  'suposizioak?'},
-                         {'label': 'Erabakietarako ebidentzia',
-                          'desc': 'Interbentzio-erabakiak ebidentziaz argi babestuta al daude, ala '
-                                  'suposizio inplizituetan oinarritzen dira?'},
-                         {'label': 'Falta den informazioa',
-                          'desc': 'Ba al da informazio garrantzitsurik falta, egoera ulertzeko '
-                                  'modua alda lezakeena?'},
-                         {'label': 'Indarguneak vs gabeziak',
-                          'desc': 'Hizkuntza batez ere arazo eta gabezietan zentratzen al da, '
-                                  'pertsonaren indarguneak eta baliabideak alboratuz?'},
-                         {'label': 'Jarraitutasuna',
-                          'desc': 'Badira kontraesan edo aldaketa nabarmenik dokumentu honen eta '
-                                  'aurrekoen artean?'}],
-          'delete_note': 'Zure hausnarketetako edozein ezaba dezakezu «Zure gordetako hausnarketak» '
-                          'ataletik, Nire hausnarketa orriaren amaieran. Berehala desagertzen da leku '
-                          'guztietatik; {hours} orduz berreskura dezakezu eta ondoren behin betiko ezabatzen '
-                          'da.',
-          'growth_section_title': '🌱 Nire Gogoeta -- zure egunkari pertsonala',
-          'growth_section_body': 'Nire Hausnarketa zure gune propioa da: gehien aztertu dituzun gaiak, zure hausnarketa-uneen denbora-lerroa eta zure hausnarketen zerrenda, non zure gordetako testua irakur eta hausnarketa bat ezaba dezakezun. Puntuaziorik eta inorekiko konparaziorik gabe.',
-          'manager_title': 'Zuzendaritza-taldearen area',
-          'admin_title': '🛠️ Sistemaren administrazioa',
-          'admin_section_body': 'Sistemaren administrazioak biltzen ditu erabiltzaileen zerrenda, '
-                                'sistemaren egoera, anonimizazio-proba, itzulpenen '
-                                'osasun-egiaztapenak, Diagnostiko Gunea (erregistratutako arazoen '
-                                'zerrenda) eta zerbitzuen erabilera eta kostuak. Gordetako datu '
-                                'guztiak behin betiko ezabatzeko aukera ere ematen du, zerotik '
-                                'hasteko.',
+          'journey_title': '👣 Nola dabilen: zure lehen hausnarketa, urratsez urrats',
+          'journey_steps': ['**1.** Ezkerreko menuan, ireki «🌿 Hausnarketa gunea».',
+                            '**2.** Hasi aurretik, kendu testutik behar ez diren izenak eta xehetasunak. Aplikazioak berak ezkutatzen ditu izenak, baina arau batek ere ez ditu guztiak detektatzen.',
+                            '**3.** Idatzi edo itsatsi zure testua «Zure hausnarketarako materiala» atalean, edo igo ezazu «Edo igo dokumentu bat (Word, PDF edo testua)» atalean.',
+                            '**4.** Aukeratu «Hausnarketaren hizkuntza» eta sakatu «Hausnartu». Itxaron segundo batzuk: lerro batek nola doan erakusten dizu.',
+                            '**5.** Egiaztatu izenak. Emaitzen goialdean, ireki «Hausnarketaren informazioa» eta aktibatu «Ikusi testu anonimizatua»: AAk jaso zuena da, zehazki. Norbait identifikatzen duen izen edo daturen bat ikusten baduzu, jakinarazi «🚩 Arazo bat jakinarazi» bidez (alboko barran).',
+                            '**6.** Ireki zortzi lenteak, «Hausnarketa aukerak» atalaren azpian agertzen direnak. Sakatu bat irekitzeko. Pasa beste batera «← Aurreko lentea» eta «Hurrengo lentea →» botoiekin, eta itzuli «← Itzuli lente guztietara» botoiarekin. «Ikusita: X / 8» kontagailuak zenbat ireki dituzun esaten dizu.',
+                            '**7.** Lente bati buruz hitz egin nahi baduzu, sakatu «Aztertu laguntzailearekin», idatzi zure galdera edo iruzkina eta sakatu «Bidali».',
+                            '**8.** Irakurri txostena. Lente guztien ikuspegian, behean, ireki «Analisi-txostena: laburpena, detektatu dena eta hausnartzeko galderak». Lenteak baino pixka bat geroago iritsi daiteke. Txostenaren amaieran «Deskargatu txostena (aukerakoa)» duzu.',
+                            '**9.** Sakatu «Amaitu hausnarketa». Testua pantailatik kentzen da eta emaitzak ezin dira berriro ireki: txostena nahi baduzu, deskargatu aurretik.'],
+          'journey_manager_note': 'Gainbegiralea edo programa-arduraduna bazara: aplikaziora sartzean Patroien berrikuspenean hasten zara. Zure testu bati buruz hausnartzeko, alboko barran aldatu «Lan modua» «Praktika» aukerara.',
+          'practitioner_title': '«Praktika» modua: zure testuei buruz hausnartu',
+          'doc_section_title': '📝 Zure testua: idatzi, itsatsi edo igo',
+          'doc_section_body': 'Idatzi edo itsatsi zure testua koadroan, edo igo Word, PDF edo testu bat (testua bakarrik irakurtzen da; fitxategia ez da gordetzen). Biak egiten badituzu, aplikazioak galdetuko dizu zeri buruz hausnartu nahi duzun. Ez duzu kasuaren erreferentziarik eman behar: aplikazioak berak sortzen du kode neutro bat (adibidez RS-7F3K2Q), inor identifikatzen ez duena.',
+          'original_saved_note': 'Zure jatorrizko testua modu seguruan gordetzen da EBko datu-base batean, gehienez {months} hilabetez, eta gero bere kabuz ezabatzen da. Zuk bakarrik irakur dezakezu, «🌱 Nire Hausnarketa» orrian. Patroien berrikuspenean ere erabiltzen da, zure izenik gabe: berriro anonimizatzen da AAk irakurri aurretik, eta arduradunek txosten orokorra bakarrik ikusten dute, inoiz ez zure testua.',
+          'reflection_section_title': '🪞 Emaitzak: lenteak, laguntzailea eta txostena',
+          'reflection_section_body': '«Hausnartu» sakatzean, zure testua anonimizatzen da: izenak eta norbait identifikatzen duten beste datu batzuk ezkutatzen dira, eta testuingurua ikusgai geratzen da (sexua, jatorria edo adina, adibidez). Bertsio hori bakarrik bidaltzen zaio AAri; anonimizazioak huts egiten badu, ez da ezer bidaltzen. Lehenik lenteak agertzen dira eta, segundo batzuk geroago, analisi-txostena haien azpian. Txostena iritsi aurretik «Amaitu hausnarketa» sakatzen baduzu, ez duzu ikusiko. AAk esaten duena zuretzat bakarrik da eta ez da gordetzen.',
+          'cards_note': 'Lente bakoitzak kolore-puntu bat du: berdea, badago zer aztertu; grisa, ezer nabarmenik ez testu honetan; laranja, orain ez dago erabilgarri (lentearen barruan berriro saia zaitezke). Lente baten barruan analisia, oinarri dituen zure testuko pasarteak (bere motarekin: alborapena, estereotipoa, aurreiritzia, etiketa kargatua edo inkoherentzia) eta hausnartzeko galderak ikusten dituzu. Lente bat irekita dagoen bitartean, besteak, txostena eta «Amaitu hausnarketa» ez dira ikusten: itzuli «← Itzuli lente guztietara» botoiarekin. Dagoeneko ireki dituzun lenteek «✓ Ikusita» marka dute, eta nahi duzunean ireki ditzakezu berriro.',
+          'dimensions_title': 'Zortzi lenteak',
+          'dimensions': [{'key': 'client_voice',
+                          'desc': 'Pertsonaren ahotsa entzuten al da (zer nahi duen eta zer nahiago '
+                                  'duen), ala kontakizuna batez ere profesionalarena da?'},
+                         {'key': 'observation_vs_interpretation',
+                          'desc': 'Badira gertakari gisa aurkeztutako gauzak, egiaz interpretazio, '
+                                  'suposizio edo iritzi direnak?'},
+                         {'key': 'labels_and_language',
+                          'desc': 'Badira etiketa edo hitz kargatuak pertsona edo familia hau nola '
+                                  'ikusten den baldintza dezaketenak?'},
+                         {'key': 'possible_bias',
+                          'desc': 'Badira estereotipo edo suposizioak jatorriari, generoari, adinari, '
+                                  'egoera migratzaileari, osasun mentalari edo kontsumoari buruz?'},
+                         {'key': 'missing_information',
+                          'desc': 'Falta al da egoera ulertzeko modua alda lezakeen informazio '
+                                  'garrantzitsurik?'},
+                         {'key': 'evidence_for_decisions',
+                          'desc': 'Erabakiak gertakari argietan oinarritzen dira, ala suposizioetan?'},
+                         {'key': 'continuity',
+                          'desc': 'Badira kontraesanak, inkoherentziak edo azaldu gabeko aldaketak '
+                                  'testuaren barruan?'},
+                         {'key': 'strengths_and_deficits',
+                          'desc': 'Testuak batez ere arazoez eta gabeziez hitz egiten du, '
+                                  'pertsonaren indarguneak eta baliabideak alde batera utziz?'}],
+          'delete_note': 'Hausnarketa bat ezabatzeko, joan «Zure gordetako hausnarketak» atalera, «🌱 '
+                          'Nire Hausnarketa» orriaren amaieran, eta sakatu «Ezabatu». Berehala '
+                          'desagertzen da leku guztietatik. {hours} orduz «Berreskuratu» botoiarekin '
+                          'berreskura dezakezu; ondoren betiko ezabatzen da.',
+          'growth_section_title': '🌱 Nire Hausnarketa: zure gune pertsonala',
+          'growth_section_body': '«🌱 Nire Hausnarketa» orrian gehien aztertu dituzun lenteak, zure azken hausnarketa-uneak eta zure hausnarketen zerrenda ikusten dituzu; bertan zure gordetako testua berriro irakur dezakezu. Puntuaziorik eta inorekiko konparaziorik gabe.',
+          'manager_title': '«Kudeaketa / Gainbegiratzea» modua: Patroien berrikuspena',
+          'admin_title': '🛠️ Sistemaren Administrazioa',
+          'admin_section_body': 'Sistemaren Administrazioak biltzen ditu erabiltzaileen zerrenda, '
+                                'sistemaren egoera, anonimizazio-proba, itzulpenen egiaztapenak, '
+                                'Diagnostiko Gunea (erregistratutako arazoen zerrenda) eta '
+                                'zerbitzuen erabilera eta kostuak. Gordetako datu guztiak betiko '
+                                'ezabatzeko eta zerotik hasteko aukera ere ematen du.',
           'report_problem_title': '🚩 Arazo bat jakinaraztea',
-          'report_problem_body': 'Orri bakoitzak 🚩 Arazo bat jakinarazi kontrol bat du alboko '
-                                 'barran, edonorentzat eskuragarri. Deskribatu gertatutakoa zure '
-                                 'hitzekin eta sakatu Bidali -- sistemak automatikoki gehitzen '
-                                 'ditu orriaren, saioaren eta nabigazioaren datuak.',
+          'report_problem_body': 'Orri bakoitzaren alboko barran «🚩 Arazo bat jakinarazi» duzu. '
+                                 'Ireki ezazu, kontatu zure hitzekin zer gertatu den eta sakatu '
+                                 '«Txostena bidali». Aplikazioak berak gehitzen ditu taldeak behar '
+                                 'dituen datu teknikoak.',
           'privacy_title': '🔒 Pribatutasuna eta datuak',
-          'privacy_points': ['Kasuaren jatorrizko testua modu seguruan gordetzen da EBko datu-base batean denbora mugatu batez, eta zuk bakarrik irakur dezakezu. AAri bertsio anonimizatua bakarrik bidaltzen zaio.', 'Anonimizazioak norbait zuzenean identifikatzen duten datuak ezkutatzen ditu (izen-abizenak, helbideak, nortasun-agiriak, telefonoak, posta elektronikoak, datak, bizilekuak eta erakundeak), baita iritzi politikoak eta sindikatu-afiliazioa ere. Pertsona bakoitzak zenbaki bat du: [PERTSONA 1], [PERTSONA 2]… (zenbaki bera beti pertsona bera da); [PERTSONA] zenbakirik gabe testuak ziurtasunez bereizten uzten ez duen pertsona bat da. Nahita, eta EDEren onarpenarekin, alborapenak agertu ohi diren testuingurua ikusgai uzten da: sexua eta generoa, jatorri etnikoa, jatorria eta nazionalitatea, egoera migratzailea, erlijioa, adina, osasun mentala, kontsumoa, desgaitasuna eta sexu-orientazioa. Zeharkako aztarnak ez dira beti detektatzen; beraz, hobe da beharrezkoak baino xehetasun gehiago ez idaztea.', 'Hausnarketa bakoitza kode neutro batekin eta datu pertsonalik gabeko gaiekin identifikatzen da, inoiz ez izenekin.', 'Zure jatorrizko testua kudeaketa-taldearen Patroien berrikuspenean erabiltzen da, zure izenik gabe: berriro anonimizatzen da AAk irakurri aurretik, eta arduradunek AAren txosten orokorra bakarrik ikusten dute, inoiz ez zure testua. AAren behaketak eta galderak ez dira gordetzen.', 'Elkarrizketa erreflexiboen edukia ez da inoiz saiotik haratago gordetzen -- zein gai arakatu zen eta noiz bakarrik erregistratzen da.', 'Nire Hausnarketa pertsonala da eta ez du konparaziorik onartzen: puntuaziorik gabe, sailkapenik gabe, zuk bakarrik ikus dezakezu.', 'Roletan oinarritutako sarbide-kontrola bi mailatan aplikatzen da aplikazio osoan.', 'Lehendik gordetako testu baten berdina den testu bati buruz berriro hausnartzen bada (zuriuneak, lerro-jauziak eta letra larriak bakarrik ez dira kontuan hartzen), ez da bigarren kopiarik gordetzen. Testuaren hatz-marka kodetu batekin egiaztatzen da, inoiz ez kopia gehigarri batekin, eta hatz-marka testuarekin batera ezabatzen da.'],
+          'privacy_points': ['Zure jatorrizko testua modu seguruan gordetzen da EBko datu-base batean denbora mugatu batez, eta zuk bakarrik irakur dezakezu. AAri bertsio anonimizatua bakarrik bidaltzen zaio.',
+                             'Anonimizazioak izen-abizenak, helbideak, nortasun-agiriak, telefonoak, posta elektronikoak, datak, lekuak eta erakundeak ezkutatzen ditu, baita iritzi politikoak eta sindikatu-afiliazioa ere. Pertsona bakoitzak zenbaki bat du: [PERTSONA 1], [PERTSONA 2]… (zenbaki bera beti pertsona bera da; [PERTSONA] zenbakirik gabe testuak bereizten uzten ez duen norbait da). Nahita, eta EDEren onarpenarekin, alborapenak agertu ohi diren testuingurua ikusgai uzten da: sexua eta generoa, jatorria eta nazionalitatea, egoera migratzailea, erlijioa, adina, osasuna, kontsumoa, desgaitasuna eta sexu-orientazioa.',
+                             'Arau batek ere ez ditu izen eta aztarna guztiak detektatzen. «Hausnartu» sakatu aurretik, kendu behar ez diren izenak eta xehetasunak, eta ondoren egiaztatu beti «Ikusi testu anonimizatua».',
+                             'Hausnarketa bakoitza kode neutro batekin identifikatzen da (adibidez RS-7F3K2Q), inoiz ez izenekin.',
+                             'Patroien berrikuspenak zure testua erabiltzen du zure izenik gabe: berriro anonimizatzen da AAk irakurri aurretik, eta arduradunek txosten orokorra bakarrik ikusten dute, inoiz ez zure testua.',
+                             'AAk esaten duena (analisia, galderak eta laguntzailearekin izandako elkarrizketak) ez da gordetzen. Zein lente aztertu zenuen eta noiz bakarrik erregistratzen da.',
+                             '«🌱 Nire Hausnarketa» zuretzat bakarrik da: puntuaziorik, sailkapenik eta konparaziorik gabe.',
+                             'Lehendik gordetako testu baten berdina den testu bati buruz berriro hausnartzen baduzu (zuriuneak, lerro-jauziak eta letra larriak kontuan hartu gabe), ez da bigarren kopiarik gordetzen. Aplikazioak testuaren hatz-marka batekin (kode bat) egiaztatzen du, inoiz ez beste kopia batekin, eta hatz-marka testuarekin batera ezabatzen da.'],
           'pattern_review_section_title': '🔎 Patroien berrikuspena',
-          'pattern_review_section_body': 'Gainbegirale eta programa-arduradunentzat. Idatzi zenbat hilabete aztertu nahi dituzun (1etik {maximum}era) eta sakatu Identifikatu ereduak: AAk gizarte-langileek aldi horretan idatzitako testu anonimizatuak irakurtzen ditu eta kasuak idazteko moduan errepikatzen diren ereduei buruzko txosten bat idazten du. Txostena bakarrik ikusten duzu, inoiz ez testuak ezta nork idatzi zituen ere. Gutxienez {minimum} testu behar dira, eta eredu bat testu batzuetan agertzen bada bakarrik sartzen da. Txosten bakoitza bere data eta aldiarekin gordetzen da, eta inprimatzeko deskarga daiteke. Deskargatzeak ez du ezer ezabatzen; fitxategia duzunean, «Badut fitxategia: ezabatu txostena» botoiak txostena betiko ezabatzen du aplikaziotik, kudeaketa-talde osoarentzat (lehenik berresteko eskatzen da). Alborapen bera errepikatzen denean, eredu bat sortzen da: txostenak zintzotasunez eta arrazoi oinarrituekin izendatzen du, eta beti jasotzen ditu bere mugak.'},
+          'pattern_review_section_body': 'Gainbegirale eta programa-arduradunentzat. AAk gizarte-langileek aldi batean idatzitako testuak irakurtzen ditu (1etik {maximum} hilabetera; gutxienez {minimum} testu behar dira) eta kasuak idazteko moduan errepikatzen denari buruzko txosten bat idazten du. Alborapen bera testu batzuetan errepikatzen denean, eredu bat sortzen da: txostenak zintzotasunez izendatzen du, ez ditu inoiz pertsonak izendatzen eta beti azaltzen ditu bere mugak. Txostena bakarrik ikusten duzu, inoiz ez testuak ezta nork idatzi zituen ere.',
+          'pattern_review_steps': ['**1.** Alboko barran, «Lan modua» atalean, aukeratu «Kudeaketa / Gainbegiratzea» eta ireki «🔎 Patroien berrikuspena». (Aplikaziora sartzean hemen hasten zara jada.)',
+                                   '**2.** Idatzi koadroan zenbat hilabete aztertu nahi dituzun (1etik {maximum}era). Azpian aldi horretan zenbat testu dauden ikusiko duzu.',
+                                   '**3.** Sakatu «Identifikatu ereduak». Gutxienez {minimum} testu behar dira: gutxiago badaude, botoia grisez agertzen da. Txostenak minutu batzuk behar ditzake.',
+                                   '**4.** Irakurri txostena «Gordetako txostenak» atalean.',
+                                   '**5.** Gorde nahi baduzu, sakatu «Deskargatu inprimatzeko txostena». Deskargatzeak ez du ezer ezabatzen.',
+                                   '**6.** Fitxategia duzunean, sakatu «Badut fitxategia: ezabatu txostena» eta berretsi «Bai, ezabatu» botoiarekin. Kudeaketa-talde osoarentzat ezabatzen da, eta berrikuspen berri bat egin dezakezu. Txosten bat baino gehiago badaude, «Ezabatu gordetako txosten guztiak» botoiak denak batera ezabatzen ditu.',
+                                   '**7.** Zure testu bati buruz hausnartzeko, aldatu «Lan modua» «Praktika» aukerara.']},
  'admin_usage_header': '💰 Zerbitzuen Erabilera eta Kostuak',
  'admin_usage_caption': 'Kanpoko zerbitzu bakoitzak proiektu pilotu honetan zenbat kostatzen duen, '
                         'egiazko APIen erabileratik estimatuta. "Estimazioa" gisa markatutako '

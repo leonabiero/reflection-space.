@@ -1,5 +1,39 @@
 # Reflection-only design (October 2026, simplified November 2026)
 
+## 4 December 2026 update — Help rewritten for first-time users
+
+New EDE staff now start without training and rely on the Help page, so
+Help was brought up to date and made into a step-by-step guide (Help text
+only; no screen or feature changed):
+
+- **"Cómo funciona" is a 9-step walkthrough, open by default.** The steps
+  follow the screen: remove unneeded names, write, paste or upload, choose
+  the language and press Reflexionar, **check the names in "Ver texto
+  anonimizado"** (inside "Información de la reflexión") and report any
+  that show through, open the lenses (under "Oportunidades de reflexión")
+  with Anterior / Siguiente / Volver and the "Vistas: X de 8" counter, use
+  "Explorar con el asistente", open the folded report and its download,
+  then Terminar reflexión (results cannot be reopened). Every other Help
+  section stays folded.
+- **Supervisors and Programme Managers** see a note on how to switch
+  "Modo de trabajo" to "Práctica" to reflect, and Pattern Review as 7
+  numbered steps (months box, at least 5 texts, "can take a few minutes",
+  download, delete one report or all of them, then a new review is
+  possible). Help does not mention cost.
+- **One word, "lentes", everywhere in Help.** The list of the eight
+  lenses now takes its names straight from the cards
+  (`section_labels`), in the order shown on screen, so it can never
+  differ. "Continuidad" is described as contradictions within the text.
+- Section headings use the "Modo de trabajo" names; the button and menu
+  names are quoted exactly as on screen in each language. The Privacy
+  section is shorter, drops technical wording, and repeats the "check
+  the anonymised text" advice. Basque keeps "AA" (the word most Basque
+  screens use) and one name for "Nire Hausnarketa".
+- Where: `pages/help.py` and the `help` texts in `services/locales/es.py`,
+  `eu.py`, `en.py` (new keys `journey_manager_note` and
+  `pattern_review_steps`; each lens in `dimensions` now has a `key`
+  instead of its own label).
+
 ## 2 December 2026 update — "lentes" and "asistente" (wording only)
 
 EDE's project lead asked for the app to use the same words as the

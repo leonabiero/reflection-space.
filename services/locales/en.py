@@ -339,65 +339,86 @@ LANG_EN = {'title': '🧠 Reflection Space',
  'help': {'nav_label': '❓ Help',
           'page_title': 'Reflection Space Quick Guide',
           'intro_title': 'What is Reflection Space?',
-          'intro_body': 'Reflection Space helps you reflect on a case on the spot: you write, paste or upload the case and the AI gives a direct, grounded analysis across eight professional dimensions -- such as whether the client\'s own voice is present, or whether stereotypes, biases or loaded labels appear -- with questions for reflection and an analysis report. It analyses the documentation and never judges you. It is not a place to store documents: the AI\'s analysis and questions are not kept.',
+          'intro_body': 'Reflection Space helps you reflect on how a case is written. You write, paste or upload a text and the AI looks at it through eight lenses: for example, whether the person\'s own voice is heard, or whether stereotypes, biases or loaded labels appear. It gives you questions to think about and an analysis report. It analyses the text and never judges you. What the AI says is not kept.',
           'guardrail_note': 'The tool never grades, scores, or decides anything for you. You '
                             'decide what, if anything, to do with what it made you think about.',
-          'journey_title': 'How it works',
-          'journey_steps': ["1. Let's reflect -- write or paste your text, or upload a document (Word, PDF or text). No reference, type of text or theme is needed.", '2. Choose the reflection language (Español, Euskara or English) and press Reflect. The text is anonymised automatically before the AI receives it.', "3. Professional Reflection -- explore the eight reflective dimensions, optionally have a short conversation about any of them, and finish. The case text is then cleared from the screen; the AI's observations and questions are not kept."],
-          'practitioner_title': 'Practitioner workspace',
-          'doc_section_title': '📝 Your case -- write, paste or upload',
-          'doc_section_body': "On Reflection Space you write or paste your text into a single box, or upload a Word, PDF or text file (only the text is read; the file is never kept). If you both write text and upload a document, you'll be asked which one to reflect on. You don't have to give any case reference or details: the app creates a neutral code by itself (for example RS-7F3K2Q) that identifies no one. The original text is saved securely and is used, anonymised, in Pattern Review (see below).",
-          'original_saved_note': "The original text is kept securely in a database in the EU, for up to {months} months. Only you can read it, in My Reflection. It is also used, without your name, in the management team's Pattern Review: it is anonymised again before the AI reads it, and managers see only the AI's overall report, never your text. After that time it is deleted automatically; the reflection itself stays.",
-          'reflection_section_title': '🪞 Reflection Space -- reflecting on the spot',
-          'reflection_section_body': 'When you press Reflect, your text is anonymised automatically (names, addresses and other identifying details are hidden; context such as sex, origin or age is left visible) and only that protected version is sent to the AI. If anonymisation fails, nothing is sent. On the results, "View anonymised text" shows you exactly what the AI received. Under the lenses you will find the analysis report, folded: open it to read the summary, what was detected and the questions to reflect on (at the end of the report there is a button to download it, if you like). Explore any of the eight dimensions, optionally open a short conversation about one, and select Finish reflection. The AI\'s observations and questions are for you only and are not kept.',
-          'cards_note': 'The eight lenses are shown together in one view. The dot in the corner shows what each one found: green, something to analyse; grey, nothing notable in this text; amber, not available right now (you can retry inside the lens). Opening a lens shows the AI\'s analysis, the passages it is based on (with their type: bias, stereotype, prejudice or loaded label) and the questions. The open lens takes the place of all the others: go back with "← Back to all lenses" (at the top and the bottom) or move to another with "← Previous lens" and "Next lens →". Lenses you have already opened show "✓ Viewed", and you can open them again at any time. Under the lenses (not while one is open) is the analysis report, folded (open it whenever you like); at the end of the report, inside the folded section, is an optional button to download it.',
-          'dimensions_title': 'The eight reflective dimensions',
-          'dimensions': [{'label': "Client's Voice",
-                          'desc': "Is the person's own voice, goals, and preferences reflected, or "
-                                  'does the narrative come mostly from the professional?'},
-                         {'label': 'Observation vs Interpretation',
-                          'desc': 'Are statements presented as observed fact, when some are '
-                                  'actually interpretation, assumption, or opinion?'},
-                         {'label': 'Labels & Language',
-                          'desc': 'Are there labels or charged terms that could quietly steer how '
-                                  'this person or family is perceived?'},
-                         {'label': 'Possible Bias',
-                          'desc': 'Are there stereotypes or unexamined assumptions tied to origin, '
-                                  'gender, age, migration status, mental health, or substance '
-                                  'use?'},
-                         {'label': 'Evidence for Decisions',
-                          'desc': 'Are intervention decisions clearly supported by evidence, or do '
-                                  'they rely on implicit assumptions?'},
-                         {'label': 'Missing Information',
-                          'desc': 'Is there relevant information missing whose absence could '
-                                  'change how the situation is understood?'},
-                         {'label': 'Strengths vs Deficits',
-                          'desc': 'Does the language focus mainly on problems and deficits, '
-                                  "overlooking the person's strengths and resources?"},
-                         {'label': 'Continuity',
-                          'desc': 'Are there contradictions or notable shifts across documents '
-                                  'compared with what came before?'}],
-          'delete_note': 'You can delete any of your reflections from "Your saved reflections" at the '
-                          'bottom of My Reflection. It disappears everywhere at once; you can restore it for '
-                          '{hours} hours, after which it is erased for good.',
-          'growth_section_title': '🌱 My Reflection -- your personal journal',
-          'growth_section_body': "My Reflection is your own space: the themes you've explored most, a timeline of your reflective moments, and the list of your reflections, where you can read your saved text and delete a reflection. No scores, no comparison to anyone else.",
-          'manager_title': 'Manager workspace',
+          'journey_title': '👣 How it works: your first reflection, step by step',
+          'journey_steps': ['**1.** In the menu on the left, open "🌿 Reflection Space".',
+                            '**2.** Before you start, remove any names and details that are not needed from your text. The app hides names by itself, but no rule catches them all.',
+                            '**3.** Write or paste your text in "Your reflection material", or upload it under "Or upload a document (Word, PDF or text)".',
+                            '**4.** Choose the "Reflection language" and press "Reflect". Wait a few seconds: a line shows you how it is going.',
+                            '**5.** Check the names. At the top of the results, open "Reflection info" and switch on "View anonymised text": it is exactly what the AI received. If you see a name or a detail that identifies someone, tell us with "🚩 Report a problem" (in the sidebar).',
+                            '**6.** Open the eight lenses, which appear under "Reflection Opportunities". Press one to open it. Move to another with "← Previous lens" and "Next lens →", and go back with "← Back to all lenses". The "Viewed: X of 8" counter tells you how many you have opened.',
+                            '**7.** If you want to talk about a lens, press "Explore this with the assistant", type your question or comment and press "Send".',
+                            '**8.** Read the report. In the view with all the lenses, below them, open "Analysis report: summary, what was detected and questions to reflect on". It may arrive a little after the lenses. At the end of the report there is "Download report (optional)".',
+                            '**9.** Press "Finish reflection". The text is cleared from the screen and the results cannot be opened again: if you want the report, download it first.'],
+          'journey_manager_note': 'If you are a supervisor or programme manager: when you sign in, you start in Pattern Review. To reflect on a text of your own, change "Work mode" in the sidebar to "Practitioner".',
+          'practitioner_title': '"Practitioner" mode: reflecting on your texts',
+          'doc_section_title': '📝 Your text: write, paste or upload',
+          'doc_section_body': 'Write or paste your text into the box, or upload a Word, PDF or text file (only the text is read; the file is never kept). If you do both, the app asks you which one to reflect on. You don\'t have to give any case reference: the app creates a neutral code by itself (for example RS-7F3K2Q) that identifies no one.',
+          'original_saved_note': 'Your original text is kept securely in a database in the EU for up to {months} months, and then deleted automatically. Only you can read it, in "🌱 My Reflection". It is also used, without your name, in Pattern Review: it is anonymised again before the AI reads it, and managers see only the overall report, never your text.',
+          'reflection_section_title': '🪞 The results: lenses, assistant and report',
+          'reflection_section_body': 'When you press "Reflect", your text is anonymised: names and other details that identify someone are hidden, and context (such as sex, origin or age) is left visible. Only that version is sent to the AI; if anonymisation fails, nothing is sent. The lenses appear first and, a few seconds later, the analysis report appears below them. If you press "Finish reflection" before the report arrives, you will not see it. What the AI says is for you only and is not kept.',
+          'cards_note': 'Each lens has a coloured dot: green, something to analyse; grey, nothing notable in this text; amber, not available right now (you can retry inside the lens). Inside a lens you see the analysis, the passages of your text it is based on (with their type: bias, stereotype, prejudice, loaded label or inconsistency) and questions to reflect on. While a lens is open, the other lenses, the report and "Finish reflection" are hidden: go back with "← Back to all lenses". Lenses you have already opened show "✓ Viewed", and you can open them again at any time.',
+          'dimensions_title': 'The eight lenses',
+          'dimensions': [{'key': 'client_voice',
+                          'desc': 'Is the person\'s own voice heard (what they want and prefer), or '
+                                  'does the story come mostly from the professional?'},
+                         {'key': 'observation_vs_interpretation',
+                          'desc': 'Are some things presented as facts when they are really '
+                                  'interpretation, assumption or opinion?'},
+                         {'key': 'labels_and_language',
+                          'desc': 'Are there labels or loaded words that could shape how this '
+                                  'person or family is seen?'},
+                         {'key': 'possible_bias',
+                          'desc': 'Are there stereotypes or assumptions about origin, gender, age, '
+                                  'migration status, mental health or substance use?'},
+                         {'key': 'missing_information',
+                          'desc': 'Is important information missing that could change how the '
+                                  'situation is understood?'},
+                         {'key': 'evidence_for_decisions',
+                          'desc': 'Are decisions based on clear facts, or on assumptions?'},
+                         {'key': 'continuity',
+                          'desc': 'Are there contradictions, inconsistencies or unexplained changes '
+                                  'within the text?'},
+                         {'key': 'strengths_and_deficits',
+                          'desc': 'Does the text talk mostly about problems and shortcomings, '
+                                  'leaving out the person\'s strengths and resources?'}],
+          'delete_note': 'To delete a reflection, go to "Your saved reflections" at the bottom of "🌱 My '
+                          'Reflection" and press "Delete". It disappears everywhere at once. For '
+                          '{hours} hours you can bring it back with "Restore"; after that it is '
+                          'erased for good.',
+          'growth_section_title': '🌱 My Reflection: your personal space',
+          'growth_section_body': 'In "🌱 My Reflection" you see the lenses you have explored most, your recent reflective moments and the list of your reflections, where you can read your saved text again. No scores, no comparison with anyone else.',
+          'manager_title': '"Manager / Supervisor" mode: Pattern Review',
           'admin_title': '🛠️ System Administration',
           'admin_section_body': 'System Administration brings together the user list, system '
-                                'health, the anonymisation test, translation health checks, the '
+                                'health, the anonymisation test, the translation checks, the '
                                 'Diagnostic Centre (the list of recorded problems), and service '
                                 'usage and costs. It also lets you permanently erase all saved '
-                                'data to start from zero.',
+                                'data and start from zero.',
           'report_problem_title': '🚩 Reporting a problem',
-          'report_problem_body': 'Every page has a 🚩 Report a problem control in the sidebar, '
-                                 'available to everyone. Describe what happened in your own words '
-                                 'and select Send -- the system automatically attaches page, '
-                                 'session, and navigation context.',
+          'report_problem_body': 'In the sidebar of every page there is "🚩 Report a problem". Open '
+                                 'it, say in your own words what happened and press "Send Report". '
+                                 'The app adds by itself the technical details the team needs.',
           'privacy_title': '🔒 Privacy and data',
-          'privacy_points': ['The original case text is kept securely in an EU database for a limited time and only you can read it. Only the anonymised version is ever sent to the AI.', 'Anonymisation hides the details that directly identify someone (names and surnames, addresses, identity documents, phone numbers, emails, dates, places of residence and organisations), and also political opinions and trade union membership. Each different person is numbered: [PERSON 1], [PERSON 2]… (the same number is always the same person); [PERSON] without a number is a person the text does not allow to be told apart with certainty. Deliberately, and with EDE\'s approval, the context where bias tends to appear is left visible: sex and gender, ethnicity, origin and nationality, migration status, religion, age, mental health, substance use, disability and sexual orientation. Indirect hints are not always caught, so it is best not to write more detail than needed.', 'Each reflection is identified by a neutral code and themes with no personal details, never by names.', "Your original text is used, without your name, in the management team's Pattern Review: it is anonymised again before the AI reads it, and managers see only the AI's overall report, never your text. The AI's observations and questions are not kept.", 'Reflective conversation content is never stored beyond the session -- only which theme was explored, and when.', 'My Reflection is personal and comparison-free: no scores, no ranking, visible to no one but you.', 'Two-layer role-based access control is enforced throughout the app.', 'If a text identical to one already saved is reflected again (ignoring only spaces, line breaks and capital letters), no second copy is kept. This is checked with a coded fingerprint of the text, never with an extra copy, and the fingerprint is deleted together with the text.'],
+          'privacy_points': ['Your original text is kept securely in an EU database for a limited time, and only you can read it. Only the anonymised version is ever sent to the AI.',
+                             'Anonymisation hides names and surnames, addresses, identity documents, phone numbers, emails, dates, places and organisations, and also political opinions and trade union membership. Each person gets a number: [PERSON 1], [PERSON 2]… (the same number is always the same person; [PERSON] without a number is someone the text does not allow to be told apart). Deliberately, and with EDE\'s approval, the context where bias tends to appear is left visible: sex and gender, origin and nationality, migration status, religion, age, health, substance use, disability and sexual orientation.',
+                             'No rule catches every name or every clue. Before you press "Reflect", remove names and details that are not needed, and afterwards always check "View anonymised text".',
+                             'Each reflection is identified by a neutral code (for example RS-7F3K2Q), never by names.',
+                             'Pattern Review uses your text without your name: it is anonymised again before the AI reads it, and managers see only the overall report, never your text.',
+                             'What the AI says (the analysis, the questions and your conversations with the assistant) is not kept. Only which lens you explored, and when, is recorded.',
+                             '"🌱 My Reflection" is for you only: no scores, no ranking and no comparisons.',
+                             'If you reflect again on a text identical to one already saved (ignoring only spaces, line breaks and capital letters), no second copy is kept. The app checks this with a fingerprint of the text (a code), never with an extra copy, and the fingerprint is deleted together with the text.'],
           'pattern_review_section_title': '🔎 Pattern Review',
-          'pattern_review_section_body': 'For supervisors and programme managers. Type how many months you want to analyse (1 to {maximum}) and press Identify patterns: the AI reads the anonymised texts social workers wrote in that period and writes a report on recurring patterns in how cases are written. You see only the report, never the texts or who wrote them. At least {minimum} texts are needed, and a pattern is only reported if it appears in several texts. Every report is saved with its date and period, and can be downloaded to print. Downloading deletes nothing; once you have the file, "I have the file: delete report" removes the report from the app for good, for the whole management team (you are asked to confirm first). When the same bias is repeated, it creates a pattern: the report names it frankly, with grounded reasons, and always includes its limits.'},
+          'pattern_review_section_body': 'For supervisors and programme managers. The AI reads the texts social workers wrote in a period (1 to {maximum} months; at least {minimum} texts are needed) and writes a report on what repeats in how cases are written. When the same bias is repeated in several texts, it creates a pattern: the report names it frankly, never names people and always explains its limits. You see only the report, never the texts or who wrote them.',
+          'pattern_review_steps': ['**1.** In the sidebar, under "Work mode", choose "Manager / Supervisor" and open "🔎 Pattern Review". (When you sign in, you already start here.)',
+                                   '**2.** Type in the box how many months you want to analyse (1 to {maximum}). Below it you will see how many texts there are in that period.',
+                                   '**3.** Press "Identify patterns". At least {minimum} texts are needed: if there are fewer, the button is greyed out. The report can take a few minutes.',
+                                   '**4.** Read the report under "Saved reports".',
+                                   '**5.** If you want to keep it, press "Download printable report". Downloading deletes nothing.',
+                                   '**6.** Once you have the file, press "I have the file: delete report" and confirm with "Yes, delete". It is deleted for the whole management team, and you can then run a new review. If there are several reports, "Delete all saved reports" deletes them all at once.',
+                                   '**7.** To reflect on a text of your own, change "Work mode" to "Practitioner".']},
  'admin_usage_header': '💰 Service Usage & Costs',
  'admin_usage_caption': 'What each external service is costing this pilot, estimated from actual '
                         'recorded API usage. Figures marked "estimate" could not be tied to an '

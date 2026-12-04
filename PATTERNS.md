@@ -39,7 +39,7 @@ coded fingerprint only once (`services/pattern_text_store.py`), which covers
 copies saved before this change. See `REFLECTIONS.md`, "One saved copy per
 text".
 
-Social workers are told in **Help** (Privacy and "Your case" sections), in
+Social workers are told in **Help** (Privacy and "Your text" sections), in
 all three languages, that their original text is used this way. The notices
 that were on the writing screen were removed on 15 November 2026 at the
 product owner's request.
