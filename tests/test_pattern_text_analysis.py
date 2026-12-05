@@ -316,7 +316,7 @@ class RunReportTests(unittest.TestCase):
     def test_other_roles_are_refused_by_the_store(self):
         with patch.object(pta.pattern_text_store, "_get_conn",
                           side_effect=AssertionError("no database for this role")):
-            for role in ("Social Worker", "System Administrator", ""):
+            for role in ("Social Worker", ""):
                 with self.assertRaises(PermissionError):
                     pta.run_report(role, "someone", 3)
 

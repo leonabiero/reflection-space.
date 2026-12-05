@@ -7,7 +7,9 @@ The removal of the feedback step and of Reflection History (15 November
     saved earlier stay in the database (see tests/test_rate_removed.py).
   - Reflection History (pages/case_history.py) was removed: the AI's
     observations and questions are no longer saved, so it had no job left.
-    The System Administrator no longer has Manager mode.
+    The System Administrator no longer had Manager mode (given back with
+    Pattern Review in December 2026 -- see
+    tests/test_admin_pattern_review_access.py).
   - The sentence about the saved original text on the results screen now
     also says it is used, anonymised again, in Pattern Review.
   - Every text used here exists in Spanish, Basque and English.

@@ -19,8 +19,10 @@ from config import (
 # ================
 #
 # Redesigned 15 November 2026 (product owner's decision -- see
-# PATTERNS.md). For EDE's management team (Supervisors and Programme
-# Managers) ONLY.
+# PATTERNS.md). For EDE's management team ONLY: Supervisors and Programme
+# Managers and, since December 2026 (product owner's decision, reversing
+# 15 November 2026), the System Administrator -- see
+# services/pattern_access.py.
 #
 # Patterns are looked for in what social workers WROTE (the original texts
 # the app already keeps, anonymised again before the AI reads them), not

@@ -433,7 +433,8 @@ Product owner's decision (see `PATTERNS.md` for the full detail):
 - **Reflection History (`pages/case_history.py`) was removed** later the same
   day: with observations no longer saved it had no job left. The average
   usefulness rating moved to Pattern Review, and the System Administrator no
-  longer has Manager mode. Everything below about Reflection History is
+  longer has Manager mode *(given back in December 2026, with Pattern
+  Review — see `PATTERNS.md`)*. Everything below about Reflection History is
   history.
 - **The original text** (agreed with EDE) is still saved for 15 months, and
   is readable **only by its author**. Managers no longer read any texts; the

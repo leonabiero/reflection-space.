@@ -58,11 +58,13 @@ def can_access_workspace(role, workspace):
         return workspace == "Practitioner"
     if role in {"Supervisor", "Programme Manager"}:
         return workspace in {"Manager", "Practitioner"}
-    # 15 November 2026: Manager mode now holds only Pattern Review, which
-    # the System Administrator may not open (services/pattern_access.py),
-    # so the administrator no longer gets Manager mode at all.
+    # December 2026 (product owner's decision, reversing 15 November
+    # 2026): the System Administrator may also use Pattern Review
+    # (services/pattern_access.py), so gets Manager mode back, while
+    # keeping System Administration and Practitioner. Their start mode
+    # after login is still System Administration (ROLE_DEFAULT_WORK_MODE).
     if role == "System Administrator":
-        return workspace in {"System Administration", "Practitioner"}
+        return workspace in {"System Administration", "Manager", "Practitioner"}
     return False
 
 

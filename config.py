@@ -551,7 +551,8 @@ ANONYMISER_HIDE_EXACT_AGES = os.getenv("ANONYMISER_HIDE_EXACT_AGES", "false").st
 #   - The AI's observations and questions are NOT saved
 #     (SAVE_OBSERVATIONS below). They are shown to the social worker and
 #     then forgotten.
-#   - Supervisors and Programme Managers type a period, in whole months,
+#   - Supervisors, Programme Managers and (since December 2026) the
+#     System Administrator type a period, in whole months,
 #     from PATTERN_MIN_MONTHS to PATTERN_MAX_MONTHS (17 November 2026,
 #     product owner's decision at EDE's request -- this replaced the fixed
 #     choice of 3, 6, 9 or 12 months), and the AI reads that period's texts

@@ -2,6 +2,7 @@ import streamlit as st
 from navigation.permissions import (
     available_workspaces,
     can_switch_work_mode,
+    default_workspace_for_role,
     landing_page_for_workspace,
 )
 from navigation.menus import render_workspace_menu
@@ -101,6 +102,22 @@ def _label(T, workspace):
 # ---------------------------------------------------------------------
 
 
+def back_target_for(role, previous, other_options):
+    """Where the "back to my workspace" button in Practitioner mode goes:
+    the work mode the person came from if it is known and allowed;
+    otherwise the role's own start mode (December 2026: so a System
+    Administrator, who now also has Manager mode, goes back to System
+    Administration rather than Pattern Review); otherwise the first other
+    allowed work mode. For Supervisors and Programme Managers this is the
+    same as before (their start mode is their only other mode)."""
+    if previous in other_options:
+        return previous
+    default = default_workspace_for_role(role)
+    if default in other_options:
+        return default
+    return other_options[0] if other_options else None
+
+
 def render_database_banner(T):
     """Demo mode (17 November 2026, see DEMO.md): a red banner on every
     page of the demo app, so nobody mistakes fictional data for real
@@ -190,9 +207,7 @@ def render_nav(T, page_name="app"):
         if can_switch_work_mode(role):
             other_options = [w for w in options if w != "Practitioner"]
             previous = st.session_state.get("previous_work_mode")
-            back_target = previous if previous in other_options else (
-                other_options[0] if other_options else None
-            )
+            back_target = back_target_for(role, previous, other_options)
             if back_target:
                 # Plain button + inline check, run in the normal script
                 # body -- not a registered on_click callback -- exactly

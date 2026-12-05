@@ -36,7 +36,11 @@ Four roles, each with different screens available to them:
   (since 27 November 2026: how long each step after pressing Reflect takes,
   and the measured cost per reflection; since 29 November 2026 also "first
   results visible"; see `SERVICE_USAGE_MONITORING.md`),
-  and the "Erase all data" action. No Manager area (since 15 November 2026)
+  and the "Erase all data" action. Since December 2026 (product owner's
+  decision) also the Manager area: Pattern Review, exactly as for a
+  Supervisor (between 15 November 2026 and then the System Administrator
+  had no Manager area). Still starts in System Administration after
+  signing in (see `PATTERNS.md`)
 
 Access to each screen and each action is checked in two places: once in the
 screens themselves, and again inside the service layer underneath, so a
@@ -116,7 +120,8 @@ At the product owner's request the app was trimmed to what the pilot needs:
   moved to the top of Pattern Review; Manager mode opens on Pattern Review;
   the System Administrator no longer has Manager mode (deleting a single
   reflection is now done by its author; "Erase all data" still clears
-  everything).
+  everything). *(December 2026: the System Administrator has Manager mode
+  and Pattern Review again — see `PATTERNS.md`.)*
 - **System Administration** lost "Erase old stored documents", "Configuration"
   and "Case Knowledge Search". The Diagnostic Centre is now a plain list of
   recorded problems (what happened, when, status); the AI diagnosis still

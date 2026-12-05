@@ -12,12 +12,12 @@ def render_workspace_menu(T):
 
     Role-aware link visibility
     ----------------------------
-    Pattern Review is limited to a SUBSET of the roles that can open
-    Manager mode (Supervisor and Programme Manager -- see
-    services/pattern_access.py). The link is hidden for the System
-    Administrator so nobody is shown a link that would only deny them.
-    This changes visibility only; the page and the data layer enforce
-    the rule themselves.
+    Pattern Review is for the roles in services/pattern_access.py
+    (Supervisor, Programme Manager and, since December 2026, System
+    Administrator) -- the same roles that can open Manager mode. The link
+    is still checked against that list so nobody is shown a link that
+    would only deny them. This changes visibility only; the page and the
+    data layer enforce the rule themselves.
 
     November 2026: the Learning page (Team Presence, Knowledge
     Assistant, Learning Insights), Text analysis and Research Metrics
@@ -38,10 +38,11 @@ def render_workspace_menu(T):
     elif workspace == "Manager":
         render_workspace_badge(T.get("workmode_manager", "Manager"), "Manager")
         # Since 15 November 2026 Manager mode holds Pattern Review only
-        # (Case History was removed). Only Supervisors and Programme
-        # Managers can be in Manager mode, and Pattern Review is for
-        # exactly those roles (services/pattern_access.py); the check is
-        # kept as a second safeguard.
+        # (Case History was removed). Supervisors, Programme Managers and
+        # (since December 2026) the System Administrator can be in Manager
+        # mode, and Pattern Review is for exactly those roles
+        # (services/pattern_access.py); the check is kept as a second
+        # safeguard.
         if can_review_patterns(role):
             st.sidebar.page_link("pages/pattern_explorer.py", label=T.get("nav_patterns", "Pattern Review"))
     elif workspace == "System Administration":

@@ -1,9 +1,24 @@
 # Pattern Review
 
 Redesigned on **15 November 2026** (product owner's decision). For EDE's
-management team: **Supervisors and Programme Managers only**
-(`services/pattern_access.py`; the System Administrator is deliberately not
-included).
+management team: **Supervisors, Programme Managers and the System
+Administrator** (`services/pattern_access.py`).
+
+**System Administrator added (December 2026, product owner's decision).**
+On 15 November 2026 the System Administrator was left out of Pattern Review
+and lost Manager mode. That decision is reversed for the System
+Administrator role only: EDE's System Administrator is part of the
+management team reviewing the app. The System Administrator now has all
+three work modes («Práctica», «Gestión / Supervisión» and System
+Administration), still starts in System Administration after signing in,
+and uses Pattern Review exactly like a Supervisor: same screens, same rules
+(1 to 15 months, at least 5 texts, report only, the same delete buttons).
+Help shows the System Administrator the Pattern Review section too. No
+privacy rule changes — Pattern Review only ever shows the report, never a
+text or who wrote it. Supervisors, Programme Managers and Social Workers are
+unchanged. Cost: reflections cost the same; the only extra cost is any
+Pattern Review report a System Administrator runs, at the same price as one
+run by a Supervisor.
 
 ## The idea in plain words
 
@@ -61,7 +76,7 @@ feature (product owner's decision). The AI report never used ratings.
 | Minimum number of texts before patterns can be identified | 5 |
 | Which periods can a manager choose? (17 November 2026, at EDE's request) | Any whole number of months from 1 to 15 — never longer than the texts are kept |
 | Are reports saved? | Yes, with their date and period, until a manager deletes them (18 November 2026) or "Erase all data" |
-| Who may delete a report? (18 November 2026) | Any Supervisor or Programme Manager, any report — reports are shared by the whole management team, so a deleted report is gone for everyone. One at a time, or all at once |
+| Who may delete a report? (18 November 2026; System Administrator added December 2026) | Any Supervisor, Programme Manager or System Administrator, any report — reports are shared by the whole management team, so a deleted report is gone for everyone. One at a time, or all at once |
 | Are social workers told? | Yes, in Help (the writing-screen notices were removed at the product owner's request) |
 | Does every text count, or only ones the author chooses? | Every text |
 

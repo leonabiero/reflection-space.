@@ -87,6 +87,10 @@ texts (`pattern_text_batch`) plus one final call (`pattern_text_report`).
 See `PATTERNS.md` for the cost table by period (1–15 months) and
 `services/pattern_text_analysis.py`.
 
+*(December 2026: the System Administrator can now run Pattern Review too.
+Nothing else changes in cost: each report a System Administrator runs costs
+the same as one run by a Supervisor, and is counted in the same way.)*
+
 **Sensitive-label sentence (18 November 2026).** Every reflection companion
 call, follow-up conversation and Pattern Review group now includes one extra
 sentence (about 60 input tokens) explaining the anonymiser's labels such as

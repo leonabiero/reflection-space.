@@ -97,7 +97,9 @@ class PatternTextStoreRealDatabaseTests(unittest.TestCase):
 
     def test_only_management_roles_can_read(self):
         self._reflection(1)
-        for role in ("Social Worker", "System Administrator", ""):
+        # December 2026: the System Administrator may read too.
+        self.assertEqual(self.st.count_texts_for_period("System Administrator", 3), 1)
+        for role in ("Social Worker", ""):
             self.assertEqual(self.st.count_texts_for_period(role, 3), 0)
             with self.assertRaises(PermissionError):
                 self.st.texts_for_period(role, 3)
@@ -155,12 +157,16 @@ class PatternTextStoreRealDatabaseTests(unittest.TestCase):
 
     def test_only_management_roles_can_delete(self):
         report_id = self._report()
-        for role in ("Social Worker", "System Administrator", ""):
+        for role in ("Social Worker", ""):
             with self.assertRaises(PermissionError):
                 self.st.delete_report(role, "test_x", report_id)
             with self.assertRaises(PermissionError):
                 self.st.delete_all_reports(role, "test_x")
         self.assertIn(report_id, self._listed_ids())
+        # December 2026: the System Administrator may delete any report.
+        self.assertIn(report_id, self._listed_ids("System Administrator"))
+        self.assertTrue(self.st.delete_report("System Administrator", "test_admin", report_id))
+        self.assertNotIn(report_id, self._listed_ids())
 
     def test_delete_all_removes_every_report(self):
         for n in range(3):

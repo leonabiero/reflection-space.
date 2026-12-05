@@ -9,8 +9,8 @@ EDE; reflection_runs.original_text, 15 months). No separate copy is saved.
 
 Reading texts for an analysis
 -------------------------------
-- Only Supervisors and Programme Managers (services/pattern_access.py) can
-  have the texts read for an analysis (texts_for_period), and only for the
+- Only Supervisors, Programme Managers and (since December 2026) the
+  System Administrator (services/pattern_access.py) can have the texts read for an analysis (texts_for_period), and only for the
   AI: no function here returns a text to a page for display.
 - texts_for_period() returns the text and language ONLY -- no name, no
   role, no reflection code, no date.
@@ -245,8 +245,9 @@ def list_reports(actor_role, limit=MAX_REPORT_LIST):
 # ---------------------------------------------------------------------
 # Deleting reports (18 November 2026, product owner's decision)
 # ---------------------------------------------------------------------
-# Any Supervisor or Programme Manager may delete any report (reports are
-# shared by the whole management team). Downloading never deletes: the
+# Any Supervisor, Programme Manager or (since December 2026) System
+# Administrator may delete any report (reports are shared by the whole
+# management team). Downloading never deletes: the
 # page has a separate button with an "are you sure?" step. Deleting also
 # lifts the "this report was just made" lock (run_report's duplicate
 # protection), so the same review can be run again straight away.

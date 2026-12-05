@@ -308,17 +308,18 @@ class DeleteReportTests(unittest.TestCase):
         from unittest import mock
         from services import pattern_text_store
         with mock.patch.object(pattern_text_store, "_get_conn") as conn:
-            for role in ("Social Worker", "System Administrator", "", None):
+            for role in ("Social Worker", "", None):
                 with self.assertRaises(PermissionError):
                     pattern_text_store.delete_report(role, "someone", 1)
                 with self.assertRaises(PermissionError):
                     pattern_text_store.delete_all_reports(role, "someone")
             conn.assert_not_called()
 
-    def test_both_management_roles_may_delete(self):
+    def test_every_management_role_may_delete(self):
+        # December 2026: the System Administrator may delete too.
         from unittest import mock
         from services import pattern_text_store
-        for role in ("Supervisor", "Programme Manager"):
+        for role in ("Supervisor", "Programme Manager", "System Administrator"):
             conn, cursor = self._fake_conn([(3, 12, "Español")])
             with mock.patch.object(pattern_text_store, "_get_conn", return_value=conn), \
                     mock.patch.object(pattern_text_store.request_dedup, "release"):
